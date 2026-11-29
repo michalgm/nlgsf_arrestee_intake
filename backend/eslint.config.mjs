@@ -8,14 +8,20 @@ export default defineConfig([
     files: ["**/*.{js,mjs,cjs}"],
     plugins: { "@stylistic": stylistic, js },
     extends: ["js/recommended"],
-    languageOptions: { globals: globals.node },
+    languageOptions: {
+      globals: globals.node,
+      sourceType: "module",
+      ecmaVersion: "latest",
+    },
     rules: {
       "@stylistic/indent": ["error", 2],
-      "no-unused-vars": ["error", {
-        "args": "after-used",
-        "argsIgnorePattern": "^_"
-      }]
+      "no-unused-vars": [
+        "error",
+        {
+          args: "after-used",
+          argsIgnorePattern: "^_",
+        },
+      ],
     },
   },
-  { files: ["**/*.js"], languageOptions: { sourceType: "commonjs" } },
 ]);
