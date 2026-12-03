@@ -1,0 +1,199 @@
+# Arrestee Intake
+
+A small, self-hosted web form for collecting sensitive information, built for jail support and legal
+support intake after arrests. It's built for one situation: **the server should never be able to read what people
+submit.**
+
+- **Encrypted in the browser.** Submissions are sealed with a public key before they leave the person's device. The
+  server stores and forwards ciphertext only; decrypting needs the private key, which never goes on the server.
+- **Forms are data, not code.** Each form is a plain config file: its pages, fields, conditions ("show this only if
+  that is checked") and validation rules. Adding or changing a form needs no frontend rebuild.
+- **Bot protection without tracking.** An optional, invisible proof-of-work captcha ([Cap](https://trycap.dev)) that
+  you host yourself. No third-party scripts, cookies or analytics.
+- **Simple storage.** Each submission is saved as a JSON file, and/or a notification email is sent.
+
+## How it works
+
+```
+browser                                   server
+───────                                   ──────
+GET /forms/intake  ────────────────────▶  form config + settings (public key, captcha endpoint)
+fill in the form (validated as you go)
+on Submit: solve the captcha,
+seal the answers with the public key
+POST /submit  ─────────────────────────▶  verify captcha, check the envelope,
+                                          save a JSON file, send a notification
+◀────────────────────────────────────────  success message
+```
+
+Later, someone with the private key decrypts the saved files offline (`backend/scripts/decode.mjs`).
+
+With encryption off (for testing, or forms that aren't sensitive), the server also re-checks every submission
+against the form's rules, so a hand-made request can't store arbitrary data.
+
+## Repository layout
+
+| Path                 | What                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| `frontend/`          | The web app (React, MUI, Vite). Loads a form from the server and renders it.            |
+| `backend/`           | Express server: serves forms and the built frontend, receives submissions.              |
+| `backend/forms/`     | Form configs, one module per form (`intake.js` is the arrestee form).                   |
+| `backend/scripts/`   | Key generation and decryption.                                                          |
+| `packages/formality` | `@memoryhole/formality`, the form library: configs → validation, conditions and MUI UI. |
+
+It's an npm workspace: run `npm install` once at the root.
+
+## Development
+
+Requires Node 22+.
+
+```sh
+npm install
+cp backend/.env.example backend/.env   # then edit it; see Configuration
+npm run dev                            # backend on :7000, frontend on http://localhost:5173
+```
+
+The Vite dev server proxies `/forms` and `/submit` to the backend on port 7000, so set `PORT=7000` in
+`backend/.env` for development.
+
+Useful URL flags in the browser:
+
+| Flag                            | Effect                                                                      |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| `?form=<id>`                    | Show a specific form (default: `DEFAULT_FORM`).                             |
+| `?debug=1`                      | Prefill the form's `debugValues` (only served when `NODE_ENV=development`). |
+| `?nosubmit=1`                   | Go through submitting without sending anything.                             |
+| `?showcase`, `?showcase=single` | A demo form using every formality feature, as a wizard or a single page.    |
+
+Other commands, all from the root:
+
+```sh
+npm test               # all tests (formality, frontend, backend)
+npm run lint
+npm run format         # Prettier, 120 columns
+npm run check          # lint + tests + build: run before committing
+npm run build          # build the frontend into frontend/dist
+```
+
+## Configuration
+
+The backend reads `backend/.env`. (See `backend/.env.example` for example values)
+
+### Server and forms
+
+| Variable       | Default            | Meaning                                                                             |
+| -------------- | ------------------ | ----------------------------------------------------------------------------------- |
+| `PORT`         | `3000`             | Port to listen on.                                                                  |
+| `NODE_ENV`     |                    | `development` serves debug prefill data and shows full error messages.              |
+| `FORMS`        | `forms/intake.js`  | Comma-separated form modules, relative to `backend/`. The file name is the form id. |
+| `DEFAULT_FORM` | first in `FORMS`   | Form shown when the URL doesn't pick one.                                           |
+| `PUBLIC_DIR`   | `../frontend/dist` | Built frontend to serve, relative to `backend/`.                                    |
+
+### Encryption
+
+| Variable                | Meaning                                                                       |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| `ENABLE_ENCRYPTION`     | Seal submissions in the browser. **Turn this on in production.** Default off. |
+| `PUBLIC_ENCRYPTION_KEY` | Base64 public key (required when encryption is on). See below.                |
+
+### Captcha
+
+| Variable             | Meaning                                                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `ENABLE_CAPTCHA`     | Require an invisible Cap captcha on submit. Default off.                                                                          |
+| `CAPTCHA_ENDPOINT`   | Your Cap site URL, `https://<cap host>/<site key>/` (its `…/siteverify` URL works too).                                           |
+| `CAPTCHA_SECRET_KEY` | The site's secret key, used by the server to verify tokens.                                                                       |
+| `CAPTCHA_ASSETS_URL` | Where browsers download the solver (e.g. `https://<cap host>/assets/`). Unset: jsDelivr's CDN, which sees visitors' IP addresses. |
+
+### Where submissions go
+
+| Variable                                    | Meaning                                                                                                     |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `ENABLE_FILE`                               | Save each submission as a JSON file.                                                                        |
+| `DATA_PATH`                                 | Folder for those files. Default `backend/data/`.                                                            |
+| `ENABLE_EMAIL`                              | Send a notification email per submission, via a local SMTP server on `127.0.0.1:1025` (Proton Mail Bridge). |
+| `EMAILS`                                    | Recipients.                                                                                                 |
+| `FROM_NAME`, `FROM_EMAIL`                   | Sender.                                                                                                     |
+| `PROTONMAIL_LOGIN`, `PROTONMAIL_PW`         | SMTP credentials.                                                                                           |
+| `NOTIFICATION_SUBJECT`, `NOTIFICATION_HTML` | Email subject and text.                                                                                     |
+| `ENABLE_FORMAT_EMAIL_DATA`                  | Include the submitted answers in the email. Only possible with encryption off.                              |
+| `SUCCESS_TITLE`, `SUCCESS_MESSAGE`          | Thank-you text for forms that don't define their own `success`.                                             |
+
+**Either ENABLE_FILE or ENABLE_EMAIL must be true**
+
+## Encryption keys
+
+Generate a key pair on a trusted machine:
+
+```sh
+npm run generate-key -w backend
+```
+
+Put the **public** key in `PUBLIC_ENCRYPTION_KEY` on the server. Keep the **private** key off the server, somewhere
+only the people who handle submissions can reach it.
+
+To read a saved submission:
+
+```sh
+cd backend
+PRIVATE_KEY=<private key> node scripts/decode.mjs path/to/submission.json
+```
+
+Each saved file records the `keyId` it was sealed for, so after rotating keys you can tell which private key opens
+which file.
+
+## Forms
+
+A form is a module in `backend/forms/` that default-exports a plain-data config and may export `debugValues`:
+
+```js
+export default {
+  version: 1,
+  title: "Arrestee Form",
+  intro: ["What this form is for, and who sees it."],
+  success: { title: "Thank you!", message: "We'll be in touch." }, // returned only after a successful submit
+  pages: [
+    {
+      title: "About you",
+      sections: [
+        {
+          fields: {
+            name: { required: true },
+            email: { format: "email" },
+            phone_number: {},
+            has_lawyer: { type: "boolean", label: "I have a lawyer" },
+            lawyer_name: { showIf: "has_lawyer", required: true },
+          },
+        },
+      ],
+    },
+  ],
+  rules: [{ requireOneOf: ["email", "phone_number"], message: "Please give an email or a phone number" }],
+};
+```
+
+Register it in `FORMS` and open it with `?form=<file name>`. The full format (field types, conditions in
+[JSON Logic](https://jsonlogic.com), checks, layout options) is documented at the top of
+`packages/formality/src/core/compile.js`; `packages/formality/src/demo/showcaseConfig.js` uses every feature.
+
+Bump `version` when you change a form: every submission records the form id and version it came from.
+
+## Deployment
+
+The production server runs the backend under [pm2](https://pm2.keymetrics.io), behind a reverse proxy that handles
+HTTPS. To deploy the latest code on the server:
+
+```sh
+./update.sh   # git pull, npm install, build the frontend, restart pm2
+```
+
+pm2's settings (app name, port, `NODE_ENV=production`) are in `backend/ecosystem.config.cjs`.
+
+The server sends a strict Content Security Policy: scripts only from itself (inline scripts only with a per-response
+nonce), and network requests only to itself and, when the captcha is on, the Cap server.
+
+Before going live, check that:
+
+- `ENABLE_ENCRYPTION` and `ENABLE_CAPTCHA` are on, and the private key is not on the server;
+- `DATA_PATH` points somewhere that's backed up and only readable by the server's user;
+- `NODE_ENV=production` (no debug data, no internal error details in responses).

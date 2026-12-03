@@ -1,40 +1,24 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "",
-  "exports": "./index.js",
+  "private": true,
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"npm run backend-dev\" \"npm run frontend-dev\"",
-    "backend-dev": "nodemon index.js",
-    "frontend-dev": "npm start --prefix ../frontend",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "NODE_ENV=development nodemon src/index.js",
+    "start": "node src/index.js",
+    "generate-key": "node scripts/generate_key.mjs"
   },
-  "author": "",
-  "license": "ISC",
   "dependencies": {
-    "axios": "^1.13.2",
-    "body-parser": "^2.2.1",
-    "concurrently": "^9.2.1",
-    "dotenv": "^17.2.3",
+    "@memoryhole/formality": "*",
+    "dotenv": "^18.0.10",
     "express": "^5.2.1",
     "helmet": "^8.1.0",
+    "libsodium-wrappers": "^0.8.4",
     "lodash.startcase": "^4.4.0",
-    "nodemailer": "^7.0.11",
-    "nodemon": "^3.1.11",
-    "pm2": "^6.0.14",
-    "proper-lockfile": "^4.1.2"
+    "nodemailer": "^10.6.3",
+    "pm2": "^7.1.3"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.2",
-    "@stylistic/eslint-plugin": "^5.6.1",
-    "@vitejs/plugin-react": "^5.1.2",
-    "eslint": "^9.39.2",
-    "eslint-plugin-import": "^2.32.0",
-    "eslint-plugin-jsx-a11y": "^6.10.2",
-    "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "^7.0.1",
-    "globals": "^16.5.0",
-    "vite": "^7.3.0"
+    "nodemon": "^3.1.11"
   }
 }

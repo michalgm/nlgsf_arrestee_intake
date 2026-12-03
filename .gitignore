@@ -1,27 +1,18 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
 # dependencies
-node_modules
-.pnp
-.pnp.js
+node_modules/
 
-# testing
-/coverage
+# build output (the backend serves frontend/dist)
+dist/
+build/
+coverage/
 
-# production
-/build
+# secrets: keep an example file in git instead (e.g. backend/.env.example)
+.env
+.env.*
+!.env.example
 
-# misc
-.DS_Store
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+**/data/
 
+# logs and OS files
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-data.txt
-data/*
-**/.env
-frontend/build
+.DS_Store

@@ -1,0 +1,167 @@
+// MUI field components for formality. Each gets { name, field, disabled, required, error } from <Field>
+// and connects to react-hook-form with useController. `field.props` from the config is spread last onto
+// the main MUI component, so any MUI prop can be set from config.
+// Fields have no outer margin: spacing between them belongs to the layout (see layout.jsx).
+import { Autocomplete, Checkbox, FormControl, FormControlLabel, FormHelperText, TextField } from "@mui/material";
+import { DatePicker, TimePicker } from "@mui/x-date-pickers";
+import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat";
+import * as React from "react";
+import { useController } from "react-hook-form";
+import { INVALID } from "../core/index.js";
+
+dayjs.extend(customParseFormat);
+
+const helper = (error, field) => error || field.description || null;
+
+const TextInput = ({ name, field, disabled, required, error }) => {
+  const { field: input } = useController({ name });
+  const multiline = field.component === "textarea";
+  const isNumber = field.component === "number";
+  return (
+    <TextField
+      fullWidth
+      label={field.label}
+      required={required}
+      disabled={disabled}
+      error={!!error}
+      helperText={helper(error, field)}
+      name={input.name}
+      value={input.value ?? ""}
+      onChange={(e) => {
+        const v = e.target.value;
+        input.onChange(isNumber ? (v === "" ? undefined : Number(v)) : v);
+      }}
+      onBlur={input.onBlur}
+      inputRef={input.ref}
+      {...(multiline && { multiline: true, minRows: 4 })}
+      {...(isNumber && { type: "number" })}
+      {...field.props}
+    />
+  );
+};
+
+const SelectInput = ({ name, field, disabled, required, error }) => {
+  const { field: input } = useController({ name });
+  const options = field.options ?? [];
+  const selected = options.find((o) => o.value === input.value) ?? null;
+  // props go to the Autocomplete; props.slotProps.textField to the TextField inside it (same as the pickers).
+  const { slotProps: { textField: textFieldProps, ...slotProps } = {}, ...props } = field.props;
+  return (
+    <Autocomplete
+      options={options}
+      value={selected}
+      onChange={(_e, option) => input.onChange(option ? option.value : undefined)}
+      onBlur={input.onBlur}
+      disabled={disabled}
+      autoHighlight
+      isOptionEqualToValue={(o, v) => o.value === v.value}
+      getOptionLabel={(o) => o.label}
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          label={field.label}
+          required={required}
+          error={!!error}
+          helperText={helper(error, field)}
+          inputRef={input.ref}
+          {...textFieldProps}
+        />
+      )}
+      {...props}
+      {...(Object.keys(slotProps).length && { slotProps })}
+    />
+  );
+};
+
+const CheckboxInput = ({ name, field, disabled, required, error }) => {
+  const { field: input } = useController({ name });
+  return (
+    <FormControl error={!!error} disabled={disabled} required={required}>
+      <FormControlLabel
+        label={field.label}
+        control={
+          <Checkbox
+            name={input.name}
+            checked={!!input.value}
+            onChange={(e) => input.onChange(e.target.checked)}
+            onBlur={input.onBlur}
+            inputRef={input.ref}
+            {...field.props}
+          />
+        }
+      />
+      {(error || field.description) && <FormHelperText>{error || field.description}</FormHelperText>}
+    </FormControl>
+  );
+};
+
+// Date and time pickers store strings in `saveFormat`. While the user is mid-typing (or typed something
+// invalid) we store INVALID, and keep the picker's own dayjs object so its typed text isn't reset.
+// Only date pickers take minDate/maxDate (a TimePicker passes unknown props on to the DOM).
+const makePicker = (Picker, { format, saveFormat, dateBounds = false }) =>
+  function PickerInput({ name, field, disabled, required, error }) {
+    const { field: input } = useController({ name });
+    const lastRef = React.useRef(null);
+    let value = null;
+    if (input.value === INVALID) value = lastRef.current;
+    else if (input.value) value = dayjs(input.value, saveFormat, true);
+    const bound = (v) => (v != null && typeof v === "string" ? dayjs(v, "YYYY-MM-DD") : undefined);
+    const { slotProps, ...props } = field.props;
+    return (
+      <Picker
+        label={field.label}
+        format={format}
+        value={value}
+        onChange={(d) => {
+          lastRef.current = d;
+          input.onChange(d == null ? undefined : d.isValid() ? d.format(saveFormat) : INVALID);
+        }}
+        disabled={disabled}
+        {...(dateBounds && { minDate: bound(field.min), maxDate: bound(field.max) })}
+        inputRef={input.ref}
+        slotProps={{
+          ...slotProps,
+          textField: {
+            fullWidth: true,
+            required,
+            error: !!error,
+            helperText: helper(error, field),
+            onBlur: input.onBlur,
+            ...slotProps?.textField,
+          },
+        }}
+        {...props}
+      />
+    );
+  };
+
+/**
+ * Builds the MUI component map. Options:
+ *   dateFormat / dateSaveFormat  shown / stored date format (default "MM/DD/YYYY" / "YYYY-MM-DD")
+ *   timeFormat / timeSaveFormat  shown / stored time format (default "hh:mm A" / "HH:mm")
+ * Stored dates must stay "YYYY-MM-DD" for min/max/"now" and date comparisons in conditions to work.
+ */
+export function createMuiFields({
+  dateFormat = "MM/DD/YYYY",
+  dateSaveFormat = "YYYY-MM-DD",
+  timeFormat = "hh:mm A",
+  timeSaveFormat = "HH:mm",
+} = {}) {
+  return {
+    text: TextInput,
+    textarea: TextInput,
+    number: TextInput,
+    select: SelectInput,
+    checkbox: CheckboxInput,
+    date: makePicker(DatePicker, {
+      dateBounds: true,
+      format: dateFormat,
+      saveFormat: dateSaveFormat,
+    }),
+    time: makePicker(TimePicker, {
+      format: timeFormat,
+      saveFormat: timeSaveFormat,
+    }),
+  };
+}

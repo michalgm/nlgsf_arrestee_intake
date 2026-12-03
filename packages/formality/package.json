@@ -1,0 +1,58 @@
+{
+  "name": "@memoryhole/formality",
+  "version": "0.1.0",
+  "description": "Forms from plain-data configs: pages, sections, conditions (JSON Logic) and validation, rendered with react-hook-form and MUI.",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./core": "./src/core/index.js",
+    "./core/checkConfig": "./src/core/checkConfig.js",
+    "./react": "./src/react/index.js",
+    "./mui": "./src/mui/index.js",
+    "./demo": "./src/demo/index.js"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "json-logic-js": "^2.0.5"
+  },
+  "peerDependencies": {
+    "@mui/material": "^7.3.0",
+    "@mui/x-date-pickers": "^8.0.0",
+    "dayjs": "^1.11.0",
+    "react": "^19.0.0",
+    "react-hook-form": "^7.50.0"
+  },
+  "peerDependenciesMeta": {
+    "@mui/material": {
+      "optional": true
+    },
+    "@mui/x-date-pickers": {
+      "optional": true
+    },
+    "dayjs": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-hook-form": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^7.3.11",
+    "@mui/x-date-pickers": "^8.29.6",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@vitejs/plugin-react": "^6.3.1",
+    "dayjs": "^1.11.23",
+    "jsdom": "^31.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.92.0"
+  }
+}

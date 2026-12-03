@@ -1,53 +1,32 @@
 {
-  "name": "arrestee_intake",
+  "name": "frontend",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
   "dependencies": {
-    "@data-driven-forms/mui-component-mapper": "^4.1.4",
-    "@data-driven-forms/react-form-renderer": "^4.1.4",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@fontsource/roboto": "^5.2.9",
-    "@mui/icons-material": "^5.16.8",
-    "@mui/material": "^5.16.8",
-    "@mui/x-date-pickers": "^6.20.2",
-    "@testing-library/jest-dom": "^4.2.4",
-    "@testing-library/react": "^9.5.0",
-    "@testing-library/user-event": "^7.2.1",
-    "axios": "^1.13.2",
-    "moment": "^2.30.1",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "@memoryhole/formality": "*",
+    "@mui/material": "^7.3.11",
+    "@mui/x-date-pickers": "^8.29.6",
+    "axios": "^1.22.0",
+    "cap-widget": "^0.1.65",
+    "dayjs": "^1.11.23",
+    "libsodium-wrappers": "^0.8.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-error-boundary": "^6.0.0",
-    "react-google-recaptcha-v3": "^1.11.0"
-  },
-  "scripts": {
-    "start": "vite dev",
-    "build": "vite build",
-    "test": "vite test",
-    "eject": "vite eject"
-  },
-  "eslintConfig": {
-    "extends": "react-app"
-  },
-  "proxy": "http://localhost:7000",
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+    "react-hook-form": "^7.92.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^5.1.2",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.4",
-    "prettier": "3.7.4",
-    "vite": "^7.3.0"
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.0.1",
+    "vite": "^8.4.1"
   }
 }
