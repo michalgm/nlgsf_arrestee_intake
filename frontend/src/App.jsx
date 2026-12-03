@@ -140,7 +140,7 @@ function ArresteeForm() {
         anchorOrigin={{ vertical: "top", horizontal: "center" }}
       >
         <Alert severity="error" onClose={() => setError(null)}>
-          <AlertTitle>An error occured while submitting the form:</AlertTitle>
+          <AlertTitle>An error occurred while submitting the form:</AlertTitle>
           {error}
         </Alert>
       </Snackbar>
