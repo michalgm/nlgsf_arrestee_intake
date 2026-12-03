@@ -4,7 +4,13 @@ import { createFormSubmit } from "./formSubmit.js";
 import helmet from "helmet";
 import { keyId } from "./encryption.js";
 import { formResponse, loadForms } from "./forms.js";
-import { CAPTCHA_ASSETS, CAPTCHA_ENDPOINT, ENABLE_CAPTCHA, ENABLE_ENCRYPTION } from "./settings.js";
+import {
+  CAPTCHA_ASSETS,
+  CAPTCHA_ENDPOINT,
+  ENABLE_CAPTCHA,
+  ENABLE_DEBUG_VALUES,
+  ENABLE_ENCRYPTION,
+} from "./settings.js";
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -21,10 +27,7 @@ if (!forms.has(defaultFormId)) {
 }
 // Responses never change while the server runs (forms and settings are read at startup), so build them once.
 const responses = new Map(
-  [...forms.values()].map((form) => [
-    form.id,
-    formResponse(form, { includeDebug: process.env.NODE_ENV === "development" }),
-  ]),
+  [...forms.values()].map((form) => [form.id, formResponse(form, { includeDebug: ENABLE_DEBUG_VALUES })]),
 );
 
 const app = express();

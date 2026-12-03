@@ -11,6 +11,13 @@ export const parseBoolean = (value, defaultValue = false) => {
 };
 
 export const ENABLE_ENCRYPTION = parseBoolean(process.env.ENABLE_ENCRYPTION);
+
+// Serve each form's debugValues (prefill for ?debug=1). Defaults to on in development only; turn it on elsewhere to
+// test a deployed form. The values are sent with every form response, so they must be made-up test data.
+export const ENABLE_DEBUG_VALUES = parseBoolean(
+  process.env.ENABLE_DEBUG_VALUES,
+  process.env.NODE_ENV === "development",
+);
 export const ENABLE_CAPTCHA = parseBoolean(process.env.ENABLE_CAPTCHA);
 
 // CAPTCHA_ENDPOINT is the Cap site's base URL, https://<host>/<site key>/ (a URL ending in "siteverify" works too).

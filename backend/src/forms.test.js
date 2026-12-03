@@ -14,6 +14,7 @@ const importForms = async (env = {}) => {
     "CAPTCHA_ENDPOINT",
     "CAPTCHA_SECRET_KEY",
     "CAPTCHA_ASSETS_URL",
+    "ENABLE_DEBUG_VALUES",
   ]) {
     delete process.env[k];
   }
@@ -133,6 +134,22 @@ describe("formResponse", () => {
     });
     const { formResponse: withoutAssets } = await importForms(env);
     expect(withoutAssets(form).settings.captcha).toEqual({ endpoint: "https://cap.example/abc123/" });
+  });
+});
+
+describe("debug values", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("are served by default in development only, and ENABLE_DEBUG_VALUES overrides that", async () => {
+    const debugOn = async (env, nodeEnv) => {
+      vi.stubEnv("NODE_ENV", nodeEnv);
+      await importForms(env);
+      return (await import("./settings.js")).ENABLE_DEBUG_VALUES;
+    };
+    expect(await debugOn({}, "development")).toBe(true);
+    expect(await debugOn({}, "production")).toBe(false);
+    expect(await debugOn({ ENABLE_DEBUG_VALUES: "true" }, "production")).toBe(true);
+    expect(await debugOn({ ENABLE_DEBUG_VALUES: "false" }, "development")).toBe(false);
   });
 });
 

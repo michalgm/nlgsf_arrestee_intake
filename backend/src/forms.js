@@ -6,7 +6,7 @@
 //   DEFAULT_FORM=intake                      served for /forms with no id (default: the first in FORMS)
 //
 // A form module default-exports its config (plain data, see packages/formality/src/core/compile.js) and may export
-// `debugValues` (prefill for ?debug=1, only included when NODE_ENV is development, never served in production).
+// `debugValues` (prefill for ?debug=1, served only when ENABLE_DEBUG_VALUES is on; see settings.js).
 //
 // Request ids are only ever looked up in the registry built here at startup, never used to build file paths.
 import path, { basename, extname, isAbsolute, join } from "node:path";

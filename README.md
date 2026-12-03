@@ -58,12 +58,12 @@ The Vite dev server proxies `/forms` and `/submit` to the backend on port 7000, 
 
 Useful URL flags in the browser:
 
-| Flag                            | Effect                                                                      |
-| ------------------------------- | --------------------------------------------------------------------------- |
-| `?form=<id>`                    | Show a specific form (default: `DEFAULT_FORM`).                             |
-| `?debug=1`                      | Prefill the form's `debugValues` (only served when `NODE_ENV=development`). |
-| `?nosubmit=1`                   | Go through submitting without sending anything.                             |
-| `?showcase`, `?showcase=single` | A demo form using every formality feature, as a wizard or a single page.    |
+| Flag                            | Effect                                                                           |
+| ------------------------------- | -------------------------------------------------------------------------------- |
+| `?form=<id>`                    | Show a specific form (default: `DEFAULT_FORM`).                                  |
+| `?debug=1`                      | Prefill the form's `debugValues` (served only when `ENABLE_DEBUG_VALUES` is on). |
+| `?nosubmit=1`                   | Go through submitting without sending anything.                                  |
+| `?showcase`, `?showcase=single` | A demo form using every formality feature, as a wizard or a single page.         |
 
 Other commands, all from the root:
 
@@ -81,13 +81,14 @@ The backend reads `backend/.env`. (See `backend/.env.example` for example values
 
 ### Server and forms
 
-| Variable       | Default            | Meaning                                                                             |
-| -------------- | ------------------ | ----------------------------------------------------------------------------------- |
-| `PORT`         | `3000`             | Port to listen on.                                                                  |
-| `NODE_ENV`     |                    | `development` serves debug prefill data and shows full error messages.              |
-| `FORMS`        | `forms/intake.js`  | Comma-separated form modules, relative to `backend/`. The file name is the form id. |
-| `DEFAULT_FORM` | first in `FORMS`   | Form shown when the URL doesn't pick one.                                           |
-| `PUBLIC_DIR`   | `../frontend/dist` | Built frontend to serve, relative to `backend/`.                                    |
+| Variable              | Default            | Meaning                                                                                          |
+| --------------------- | ------------------ | ------------------------------------------------------------------------------------------------ |
+| `PORT`                | `3000`             | Port to listen on.                                                                               |
+| `NODE_ENV`            |                    | `development` shows full error messages and turns on `ENABLE_DEBUG_VALUES` by default.           |
+| `ENABLE_DEBUG_VALUES` | on in development  | Serve forms' `debugValues` for `?debug=1`. Safe in production only if they're made-up test data. |
+| `FORMS`               | `forms/intake.js`  | Comma-separated form modules, relative to `backend/`. The file name is the form id.              |
+| `DEFAULT_FORM`        | first in `FORMS`   | Form shown when the URL doesn't pick one.                                                        |
+| `PUBLIC_DIR`          | `../frontend/dist` | Built frontend to serve, relative to `backend/`.                                                 |
 
 ### Encryption
 
@@ -196,4 +197,5 @@ Before going live, check that:
 
 - `ENABLE_ENCRYPTION` and `ENABLE_CAPTCHA` are on, and the private key is not on the server;
 - `DATA_PATH` points somewhere that's backed up and only readable by the server's user;
-- `NODE_ENV=production` (no debug data, no internal error details in responses).
+- `NODE_ENV=production` (no internal error details in responses), and `ENABLE_DEBUG_VALUES` is off unless you mean to
+  test on the live site.
