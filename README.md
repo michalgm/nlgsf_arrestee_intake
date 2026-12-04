@@ -174,8 +174,9 @@ export default {
 ```
 
 Register it in `FORMS` and open it with `?form=<file name>`. The full format (field types, conditions in
-[JSON Logic](https://jsonlogic.com), checks, layout options) is documented at the top of
-`packages/formality/src/core/compile.js`; `packages/formality/src/demo/showcaseConfig.js` uses every feature.
+[JSON Logic](https://jsonlogic.com), checks, layout options) is documented in
+[packages/formality/README.md](packages/formality/README.md); `packages/formality/src/demo/showcaseConfig.js` uses
+every feature.
 
 Bump `version` when you change a form: every submission records the form id and version it came from.
 

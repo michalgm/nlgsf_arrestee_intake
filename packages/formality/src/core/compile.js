@@ -3,57 +3,7 @@
  * disabled or required for given values, validation, and the data to submit.
  * No React or UI dependencies, so it also runs on a server (e.g. to validate submissions).
  *
- * Config:
- *   {
- *     version?, title?, intro? (string or paragraphs), success?: { title, message } (returned by the server on submit),
- *     layout?: "wizard" | "single" | { type, labels: { next, back, submit }, breakpoint, spacing, slotProps },
- *     pages: [{ title?, showIf?, hideIf?, sections: [{ title?, description?, columns?, flow?, spacing?,
- *                                                     showIf?, hideIf?, fields: { [name]: field } }] }],
- *     rules?: [...],
- *   }
- *   Layout defaults to "wizard" with more than one page, "single" otherwise. Wizard: one page per step.
- *   Single: all pages stacked, one Submit.
- *
- * Columns: `flow: "column"` (default; same model as memoryhole's fieldsToColumns) fills `columns` columns top
- * to bottom, split evenly by count. Hidden fields count too, so fields don't jump columns when a conditional
- * one appears. `span: "full"` fields go full-width below the columns; `column: n` pins a field.
- * `flow: "row"` fills left to right like a grid; `span: "full"` fields take a whole row where they are.
- * Spacing between fields: `section.spacing`, else `layout.spacing` (theme spacing units, default 3).
- *
- * Field keys:
- *   type            "string" (default) | "number" | "integer" | "boolean" | "date" | "time"
- *   component       override the component the adapter renders ("textarea", or your own). Default comes
- *                   from type/enum/multiline: text, textarea, number, select, checkbox, date, time
- *   label           default: field name in Title Case
- *   description     helper text
- *   default         initial value ("now" allowed for dates)
- *   enum            options: values, or { value, label }
- *   format          "email" or "date"
- *   pattern         regular expression (as a string) the value must match
- *   min, max        dates ("now" allowed) or numbers
- *   minLength, maxLength  text length limits
- *   multiline       render as a textarea
- *   message         error message for format/pattern/min/max/length/enum failures
- *   required        true: required whenever visible
- *   requiredIf      condition: required when true (and visible)
- *   requiredMessage message when a required field is empty
- *   showIf, hideIf  condition: visibility. Hidden fields are never validated and are dropped on submit.
- *   enableIf, disableIf  condition: enabled state. Disabled fields are not validated.
- *   checks          [{ valid: condition, message }]: custom validation, run only when the field has a value
- *   props           passed straight to the rendered component
- *   span            "full": full width (below the columns in column flow; its own row in row flow)
- *   column          pin to this column (1-based; column flow only)
- *
- * Form-level rules:
- *   { requireOneOf: ["email", "phone_number"], message }  at least one must be filled
- *   { check: condition, fields: ["a", "b"], message }      error on `fields` when the condition is false
- *
- * Conditions are JSON Logic (https://jsonlogic.com) evaluated against all form values; a plain string is
- * shorthand for "that field is truthy". Extra operations: filled, empty, today (local "YYYY-MM-DD"; ISO
- * date strings compare correctly with < and >).
- *
- * Value checks are built in (no Ajv): Ajv generates code with new Function(), which a Content Security Policy
- * without 'unsafe-eval' blocks. The config's own shape is checked by checkConfig.js (uses Ajv; tests/servers only).
+ * See README for usage and configuration details.
  */
 import { and, combine, isEmpty, isFilled, resolveDate, test, toExpr, varsIn } from "./logic.js";
 
