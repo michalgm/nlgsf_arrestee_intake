@@ -57,7 +57,6 @@ export async function loadForms({
     checkConfig(id, mod.default);
     // A day of slack on "now" bounds: the server's date may differ from the date where the person is.
     const compiled = compileForm(mod.default, { dateSlackDays: 1 });
-    compiled.warnings.forEach((w) => console.warn(`Form "${id}": ${w}`));
     forms.set(id, { id, config: mod.default, compiled, debugValues: mod.debugValues });
   }
   if (!forms.size) throw new Error("No forms registered (FORMS is empty)");
