@@ -1,9 +1,5 @@
-// The arrestee intake form. Registered via FORMS in backend/.env (default: forms/intake.js); served at /forms/intake.
-// Format: packages/formality/src/core/compile.js (packages/formality/src/demo/showcaseConfig.js uses every feature).
-// Must stay plain data (no functions, RegExps or Dates): it's sent to the browser as JSON.
-
 export default {
-  version: 1, // recorded with every submission; bump when fields change meaning
+  version: 1,
   title: "Legal Solidarity Bay Area Arrestee Form",
   intro: [
     "We will only use this information to keep track of people's cases, give you information, and coordinate legal defense. This information will not be shared or released.",
