@@ -141,6 +141,7 @@ export function compileForm(config, { strict = false, dateSlackDays = 0 } = {}) 
   const warnings = [];
 
   const fields = {}; // name -> field definition (for rendering) + compiled logic
+  const elements = {}; // name -> display element: an entry with `display`, which has no value (see README)
   const pages = [];
   const defaults = {};
   const formChecks = [];
@@ -164,7 +165,28 @@ export function compileForm(config, { strict = false, dateSlackDays = 0 } = {}) 
 
       names.forEach((name) => {
         const f = configs[name];
-        if (fields[name]) warnings.push(`${where}: field "${name}" is defined more than once`);
+        if (fields[name] || elements[name]) warnings.push(`${where}: field "${name}" is defined more than once`);
+
+        if (f.display != null) {
+          elements[name] = {
+            name,
+            page: pageIdx,
+            section: `${pageIdx}.${sectionIdx}`,
+            display: f.display,
+            title: f.title,
+            text: f.text == null ? [] : [].concat(f.text),
+            severity: f.severity ?? "info",
+            src: f.src,
+            alt: f.alt,
+            props: f.props ?? {},
+            visible: and(sectionVisible, combine(cond(name, f.showIf), cond(name, f.hideIf))),
+            config: f,
+          };
+          if (f.display === "image" && f.alt == null) {
+            warnings.push(`${name}: image has no "alt" text (use alt: "" if it's purely decorative)`);
+          }
+          return;
+        }
 
         const def = f.default ?? (f.type === "boolean" ? false : undefined);
         if (def !== undefined) defaults[name] = f.type === "date" ? resolveDate(def) : def;
@@ -200,6 +222,7 @@ export function compileForm(config, { strict = false, dateSlackDays = 0 } = {}) 
 
       const columnCount = section.columns ?? 1;
       const flow = section.flow ?? "column";
+      const isField = (n) => !!fields[n];
       const base = {
         id: `${pageIdx}.${sectionIdx}`,
         title: section.title,
@@ -213,11 +236,14 @@ export function compileForm(config, { strict = false, dateSlackDays = 0 } = {}) 
         names
           .filter((n) => configs[n].column != null)
           .forEach((n) => warnings.push(`${where}: ${n}: "column" has no effect with flow: "row"`));
-        // config order is the visual order; `full` lists which fields take a whole row
-        return { ...base, columns: null, full: names.filter((n) => configs[n].span === "full"), fields: names };
+        // config order is the visual order; `full` lists which items take a whole row
+        const full = names.filter((n) => configs[n].span === "full");
+        return { ...base, columns: null, full, items: names, fields: names.filter(isField) };
       }
+      // Elements take up space, so they are split into columns along with the fields.
       const { columns, full } = splitColumns(names, configs, columnCount, (w) => warnings.push(`${where}: ${w}`));
-      return { ...base, columns, full, fields: [...columns.flat(), ...full] }; // fields: visual (tab/focus) order
+      const items = [...columns.flat(), ...full]; // visual order, fields and elements
+      return { ...base, columns, full, items, fields: items.filter(isField) }; // fields: tab/focus order
     });
 
     pages.push({
@@ -261,7 +287,7 @@ export function compileForm(config, { strict = false, dateSlackDays = 0 } = {}) 
   const order = pages.flatMap((p) => p.fields);
   const allSections = pages.flatMap((p) => p.sections);
 
-  // Which fields are hidden / disabled / required for these values.
+  // Which fields are hidden / disabled / required for these values (`hidden` also has hidden display elements).
   const state = (values = {}) => {
     const hidden = new Set();
     const disabled = new Set();
@@ -271,6 +297,9 @@ export function compileForm(config, { strict = false, dateSlackDays = 0 } = {}) 
       if (f.visible && !test(f.visible, values)) return hidden.add(name);
       if (f.enabled && !test(f.enabled, values)) disabled.add(name);
       if (f.required === true || (f.required && test(f.required, values))) required.add(name);
+    });
+    Object.values(elements).forEach((e) => {
+      if (e.visible && !test(e.visible, values)) hidden.add(e.name);
     });
     const hiddenPages = new Set(pages.filter((p) => p.visible && !test(p.visible, values)).map((p) => p.index));
     const hiddenSections = new Set(allSections.filter((s) => s.visible && !test(s.visible, values)).map((s) => s.id));
@@ -323,6 +352,7 @@ export function compileForm(config, { strict = false, dateSlackDays = 0 } = {}) 
     intro: config.intro == null ? [] : [].concat(config.intro),
     layout,
     fields,
+    elements,
     pages,
     order,
     defaults,

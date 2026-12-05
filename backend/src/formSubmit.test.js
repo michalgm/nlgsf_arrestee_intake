@@ -14,6 +14,7 @@ const config = {
       sections: [
         {
           fields: {
+            notice: { display: "alert", text: "Display elements have no value." },
             name: { required: true, maxLength: 20 },
             birth_date: { type: "date", max: "now" },
             has_lawyer: { type: "boolean" },
@@ -93,6 +94,7 @@ describe("formSubmit, encryption off", () => {
     };
     await rejects({}, "Invalid fields: name (This field is required)");
     await rejects({ name: "Ann", evil: "x" }, "Unknown fields: evil");
+    await rejects({ name: "Ann", notice: "x" }, "Unknown fields: notice"); // a display element, not a field
     await rejects(JSON.parse('{"name":"Ann","__proto__":{"x":1}}'), "Unknown fields: __proto__");
     await rejects({ name: "Ann", lawyer: "Bob" }, "Unexpected fields (hidden or empty): lawyer"); // has_lawyer unchecked
     await rejects({ name: "Ann", birth_date: "" }, "Unexpected fields (hidden or empty): birth_date");

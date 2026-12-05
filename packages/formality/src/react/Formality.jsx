@@ -114,6 +114,38 @@ export function Field({ name, ...wrapperProps }) {
   );
 }
 
+/**
+ * Renders a display element (an entry with `display`: no value, never validated) with the component named by
+ * its `display`, from the same components map as fields. The component receives:
+ *   name, element (compiled: display, title, text (paragraphs), severity, src, alt, props, config)
+ * Other props go on the wrapping element; a hidden element renders nothing at all.
+ */
+export function Element({ name, ...wrapperProps }) {
+  const { form, components, state } = useFormality();
+  const element = form.elements[name];
+  if (!element) {
+    console.warn(`[formality] unknown element "${name}"`);
+    return null;
+  }
+  if (state.hidden.has(name)) return null;
+  const Component = components[element.display];
+  if (!Component) {
+    console.warn(`[formality] no component for display "${element.display}" (element "${name}")`);
+    return null;
+  }
+  return (
+    <div data-formality-element={name} {...wrapperProps}>
+      <Component name={name} element={element} />
+    </div>
+  );
+}
+
+// A section item: a field or a display element.
+export function Item({ name, ...wrapperProps }) {
+  const { form } = useFormality();
+  return form.elements[name] ? <Element name={name} {...wrapperProps} /> : <Field name={name} {...wrapperProps} />;
+}
+
 // Scroll to and focus a field's input (after the next paint, so errors have rendered).
 export const focusField = (name) =>
   requestAnimationFrame(() =>

@@ -12,7 +12,7 @@
 //
 // Spacing between fields comes from section.spacing / layout.spacing (fields themselves have no margin).
 import { Box, Button, Stack, Step, StepButton, Stepper, Typography } from "@mui/material";
-import { Field, useFormality, useSubmit, useVisiblePages, useWizard } from "../react/index.js";
+import { Item, useFormality, useSubmit, useVisiblePages, useWizard } from "../react/index.js";
 
 const resolve = (value, state) => (typeof value === "function" ? value(state) : value) ?? {};
 
@@ -41,7 +41,7 @@ export function Section({ section, slots = {}, slotProps = {} }) {
   const stack = (names) => (
     <Stack spacing={spacing}>
       {names.map((name) => (
-        <Field key={name} name={name} />
+        <Item key={name} name={name} />
       ))}
     </Stack>
   );
@@ -61,8 +61,8 @@ export function Section({ section, slots = {}, slotProps = {} }) {
     const full = new Set(section.full);
     body = (
       <Box {...get("columns", grid({ rowGap: spacing }), s)}>
-        {section.fields.map((name) => (
-          <Field key={name} name={name} style={full.has(name) ? { gridColumn: "1 / -1" } : undefined} />
+        {section.items.map((name) => (
+          <Item key={name} name={name} style={full.has(name) ? { gridColumn: "1 / -1" } : undefined} />
         ))}
       </Box>
     );
@@ -80,7 +80,7 @@ export function Section({ section, slots = {}, slotProps = {} }) {
               {...get("column", {}, { ...s, column: i + 1 })}
             >
               {names.map((name) => (
-                <Field key={name} name={name} />
+                <Item key={name} name={name} />
               ))}
             </Stack>
           ))}
@@ -89,7 +89,7 @@ export function Section({ section, slots = {}, slotProps = {} }) {
       </Stack>
     );
   } else {
-    body = stack(section.fields);
+    body = stack(section.items);
   }
 
   return (

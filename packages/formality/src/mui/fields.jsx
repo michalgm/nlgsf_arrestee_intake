@@ -2,7 +2,19 @@
 // and connects to react-hook-form with useController. `field.props` from the config is spread last onto
 // the main MUI component, so any MUI prop can be set from config.
 // Fields have no outer margin: spacing between them belongs to the layout (see layout.jsx).
-import { Autocomplete, Checkbox, FormControl, FormControlLabel, FormHelperText, TextField } from "@mui/material";
+import {
+  Alert,
+  AlertTitle,
+  Autocomplete,
+  Box,
+  Checkbox,
+  Divider,
+  FormControl,
+  FormControlLabel,
+  FormHelperText,
+  TextField,
+  Typography,
+} from "@mui/material";
 import { DatePicker, TimePicker } from "@mui/x-date-pickers";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
@@ -136,8 +148,39 @@ const makePicker = (Picker, { format, saveFormat, dateBounds = false }) =>
     );
   };
 
+// Display elements (entries with `display`). Each gets { name, element }; `element.props` goes on the MUI component.
+// Paragraphs are plain text, rendered as text (never as HTML).
+const paragraphs = (text, props) =>
+  text.map((p, i) => (
+    // eslint-disable-next-line @eslint-react/no-array-index-key
+    <Typography key={i} variant="body2" sx={{ "&:not(:last-child)": { mb: 1 } }} {...props}>
+      {p}
+    </Typography>
+  ));
+
+const AlertElement = ({ element }) => (
+  <Alert severity={element.severity} {...element.props}>
+    {element.title && <AlertTitle>{element.title}</AlertTitle>}
+    {paragraphs(element.text)}
+  </Alert>
+);
+
+const ParagraphElement = ({ element }) => paragraphs(element.text, { variant: "body1", ...element.props });
+
+const DividerElement = ({ element }) => <Divider {...element.props} />;
+
+const ImageElement = ({ element }) => (
+  <Box
+    component="img"
+    src={element.src}
+    alt={element.alt ?? ""}
+    {...element.props}
+    sx={[{ display: "block", maxWidth: "100%", height: "auto" }, element.props.sx].flat().filter(Boolean)}
+  />
+);
+
 /**
- * Builds the MUI component map. Options:
+ * Builds the MUI component map: field components plus the display elements (alert, divider, paragraph, image). Options:
  *   dateFormat / dateSaveFormat  shown / stored date format (default "MM/DD/YYYY" / "YYYY-MM-DD")
  *   timeFormat / timeSaveFormat  shown / stored time format (default "hh:mm A" / "HH:mm")
  * Stored dates must stay "YYYY-MM-DD" for min/max/"now" and date comparisons in conditions to work.
@@ -163,5 +206,9 @@ export function createMuiFields({
       format: timeFormat,
       saveFormat: timeSaveFormat,
     }),
+    alert: AlertElement,
+    divider: DividerElement,
+    paragraph: ParagraphElement,
+    image: ImageElement,
   };
 }

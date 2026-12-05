@@ -17,6 +17,16 @@ export const showcaseConfig = {
       title: "Person",
       sections: [
         {
+          fields: {
+            // display elements: no value, never validated or submitted
+            welcome: {
+              display: "alert", // info panel (severity: info | success | warning | error)
+              title: "About this demo",
+              text: ["Every formality feature appears somewhere in this form.", "Nothing is sent anywhere."],
+            },
+          },
+        },
+        {
           // section: title + description + 2 columns (fields fill top to bottom)
           title: "Name",
           description: "Two columns, split evenly by count. Collapses to one column on narrow screens.",
@@ -124,6 +134,12 @@ export const showcaseConfig = {
           title: "Lawyer",
           fields: {
             has_lawyer: { type: "boolean", label: "I have a lawyer" },
+            lawyer_tip: {
+              display: "paragraph", // plain text, with showIf like any field
+              text: "If you know it, include their phone number.",
+              showIf: "has_lawyer",
+              props: { color: "text.secondary" }, // props go to the MUI Typography
+            },
             lawyer_name: { showIf: "has_lawyer", required: true, requiredMessage: "Who is your lawyer?" }, // requiredMessage
             lawyer_phone: { showIf: "has_lawyer", enableIf: "lawyer_name" }, // enableIf
           },
@@ -131,6 +147,7 @@ export const showcaseConfig = {
         {
           title: "More",
           fields: {
+            more_rule: { display: "divider" }, // horizontal rule
             want_extras: {
               type: "boolean",
               label: "Show the optional last page",

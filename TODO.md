@@ -5,6 +5,11 @@ When something is done, delete it (git history has it) or move a one-line note t
 
 ## Decided
 
+- **Display elements live in `fields`, marked by `display`** (`alert`, `divider`, `paragraph`, `image`, or a custom
+  component from the `components` map). Same map as fields so they share ordering, columns, `span` and `showIf`; kept
+  in `form.elements`, out of `form.fields`/`order`/validation, so the server rejects their names like any unknown key.
+  Text is plain (no HTML/Markdown). Arbitrary markup = register a component in code and pass `props` from config; no
+  JSX or nested element trees in configs (hard to keep readable and safe).
 - **npm workspaces** (root `package.json`): `packages/formality` (`@memoryhole/formality`, imported as
   `/core`, `/core/checkConfig`, `/react`, `/mui`, `/demo`; plain source, no build step), `frontend`, `backend`. One
   lockfile, one `npm install`; shared ESLint (`eslint.config.mjs`), Prettier (`.prettierrc.json`, width 120),

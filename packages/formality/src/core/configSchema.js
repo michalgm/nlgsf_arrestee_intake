@@ -76,6 +76,35 @@ const field = {
   },
 };
 
+// An entry with `display` is a display element (no value), not a field.
+const element = {
+  type: "object",
+  additionalProperties: false,
+  required: ["display"],
+  properties: {
+    display: {
+      type: "string",
+      minLength: 1,
+      description: "'alert', 'divider', 'paragraph', 'image', or the name of your own component",
+    },
+    title: { type: "string", description: "Alert heading" },
+    text: {
+      description: "Alert or paragraph text: a paragraph or a list of paragraphs",
+      anyOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
+    },
+    severity: { enum: ["info", "success", "warning", "error"], description: "Alert colour (default info)" },
+    src: { type: "string", description: "Image URL" },
+    alt: { type: "string", description: "Image text alternative ('' if purely decorative)" },
+    props: { type: "object", description: "Passed straight to the rendered component" },
+    span: field.properties.span,
+    column: field.properties.column,
+    showIf: condition,
+    hideIf: condition,
+  },
+};
+
+const fieldOrElement = { if: { required: ["display"] }, then: element, else: field };
+
 const section = {
   type: "object",
   additionalProperties: false,
@@ -88,7 +117,7 @@ const section = {
     spacing: { type: "number", minimum: 0, description: "Space between fields (theme spacing units)" },
     showIf: condition,
     hideIf: condition,
-    fields: { type: "object", additionalProperties: field },
+    fields: { type: "object", additionalProperties: fieldOrElement },
   },
 };
 

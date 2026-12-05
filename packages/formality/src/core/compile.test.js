@@ -556,3 +556,77 @@ describe('"now" date bounds', () => {
     });
   });
 });
+
+describe("display elements", () => {
+  const config = {
+    pages: [
+      {
+        sections: [
+          {
+            columns: 2,
+            fields: {
+              note: { display: "alert", title: "Heads up", text: "Only lawyers see this.", severity: "warning" },
+              name: { required: true },
+              rule: { display: "divider", span: "full" },
+              has_lawyer: { type: "boolean" },
+              lawyer_tip: { display: "paragraph", text: ["One.", "Two."], showIf: "has_lawyer" },
+            },
+          },
+        ],
+      },
+    ],
+  };
+  const form = compileForm(config);
+  const [section] = form.pages[0].sections;
+
+  it("keeps elements out of fields, validation and submitted data", () => {
+    expect(Object.keys(form.fields)).toEqual(["name", "has_lawyer"]);
+    expect(Object.keys(form.elements)).toEqual(["note", "rule", "lawyer_tip"]);
+    expect(form.order).toEqual(["name", "has_lawyer"]);
+    expect(form.validate({})).toEqual({ name: "This field is required" });
+  });
+
+  it("normalizes element definitions", () => {
+    expect(form.elements.note).toMatchObject({
+      display: "alert",
+      title: "Heads up",
+      text: ["Only lawyers see this."],
+      severity: "warning",
+      props: {},
+    });
+    expect(form.elements.rule).toMatchObject({ text: [], severity: "info" });
+  });
+
+  it("lays elements out with the fields, but keeps them out of the focus order", () => {
+    expect(section.columns).toEqual([
+      ["note", "name"],
+      ["has_lawyer", "lawyer_tip"],
+    ]);
+    expect(section.full).toEqual(["rule"]);
+    expect(section.items).toEqual(["note", "name", "has_lawyer", "lawyer_tip", "rule"]);
+    expect(section.fields).toEqual(["name", "has_lawyer"]);
+    expect(form.pages[0].fields).toEqual(["name", "has_lawyer"]);
+  });
+
+  it("hides elements by condition", () => {
+    expect(form.state({}).hidden).toEqual(new Set(["lawyer_tip"]));
+    expect(form.state({ has_lawyer: true }).hidden).toEqual(new Set());
+  });
+
+  it("matches the config schema, and rejects field keys on an element", () => {
+    expect(checkConfig(config)).toEqual([]);
+    const bad = { pages: [{ sections: [{ fields: { x: { display: "alert", required: true } } }] }] };
+    expect(checkConfig(bad)).toContain('/pages/0/sections/0/fields/x: unknown key "required"');
+  });
+
+  it("warns about conditions that refer to elements, and images without alt text", () => {
+    const f = oneStep({
+      pic: { display: "image", src: "/a.png" },
+      a: { showIf: "pic" },
+    });
+    expect(f.warnings).toEqual([
+      'pic: image has no "alt" text (use alt: "" if it\'s purely decorative)',
+      'a: condition refers to unknown field "pic"',
+    ]);
+  });
+});

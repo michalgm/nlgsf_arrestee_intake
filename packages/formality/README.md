@@ -32,7 +32,7 @@ form.visibleData({ name: "Ana", has_lawyer: false, lawyer_name: "Bo" }); // { na
 - [Packages](#packages)
 - [Rendering a form](#rendering-a-form)
 - [Config reference](#config-reference): [form](#form), [layout](#layout), [pages](#pages), [sections](#sections),
-  [fields](#fields), [rules](#form-level-rules)
+  [fields](#fields), [display elements](#display-elements), [rules](#form-level-rules)
 - [Conditions](#conditions)
 - [Validation](#validation)
 - [Layout: columns and spacing](#columns-and-spacing)
@@ -140,6 +140,7 @@ hidden page disappears from the wizard, and all its fields count as hidden.
 ```
 
 A hidden section hides every field in it. Fields are an object keyed by field name; the key order is the display order.
+`fields` can also hold [display elements](#display-elements) (info panels, dividers, ...) in among the fields.
 
 ### Fields
 
@@ -191,6 +192,52 @@ The component is picked from these, first match: `boolean` → `checkbox`, `date
 | `checks`                 | `[{ valid: condition, message }]`: custom checks, run in order; the first false one is the error. |
 | `message`                | Replaces the built-in message for type/format/pattern/enum/min/max/length failures.               |
 | `requiredMessage`        | Replaces "This field is required".                                                                |
+
+### Display elements
+
+An entry in `fields` with a `display` key is a display element, not a field: it has no value, and is never validated
+or submitted. It sits in the layout like a field (columns, `span`, `column`), and can be shown or hidden by condition.
+
+```js
+fields: {
+  privacy_note: {
+    display: "alert",
+    severity: "warning",
+    title: "Who sees this",
+    text: ["Only our legal team can read your answers.", "They are encrypted before they leave your device."],
+  },
+  name: { required: true },
+  section_break: { display: "divider" },
+  lawyer_tip: { display: "paragraph", text: "Include their phone number if you know it.", showIf: "has_lawyer" },
+  map: { display: "image", src: "/images/court-map.png", alt: "Map of the courthouse entrances", span: "full" },
+}
+```
+
+| `display`   | Renders                                                                                             | Keys                        |
+| ----------- | --------------------------------------------------------------------------------------------------- | --------------------------- |
+| `alert`     | An info panel (MUI Alert).                                                                          | `title`, `text`, `severity` |
+| `paragraph` | Plain text (MUI Typography, `body1`).                                                               | `text`                      |
+| `divider`   | A horizontal rule (MUI Divider).                                                                    |                             |
+| `image`     | An image, scaled down to fit its column.                                                            | `src`, `alt`                |
+| your own    | The component registered under that name (see [Custom display elements](#custom-display-elements)). | anything, via `props`       |
+
+Common keys:
+
+| Key                | Meaning                                                                                                               |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `text`             | A string or a list of paragraphs. Always plain text: never interpreted as HTML or Markdown.                           |
+| `severity`         | Alert colour: `"info"` (default), `"success"`, `"warning"`, `"error"`.                                                |
+| `src`, `alt`       | Image URL and its text alternative. Compiling warns if `alt` is missing; use `alt: ""` for decoration.                |
+| `props`            | Passed straight to the MUI component, e.g. `{ variant: "h6" }` on a paragraph, `{ variant: "outlined" }` on an alert. |
+| `showIf`, `hideIf` | [Conditions](#conditions), as for fields.                                                                             |
+| `span`, `column`   | As for fields.                                                                                                        |
+
+Element names share the namespace with field names (they must be unique), but conditions and rules can't refer to
+them: they have no value. A server using the compiled form rejects an element's name in submitted data like any
+unknown key, since elements aren't in `form.fields`.
+
+Images are loaded by the browser from `src`, so a Content Security Policy must allow that origin in `img-src` (the
+default `'self'` covers images served by your own app).
 
 ### Form-level rules
 
@@ -292,18 +339,19 @@ Below `layout.breakpoint`, every section is one column. Space between fields is 
 
 `compileForm(config, options)` returns:
 
-| Property                    | What                                                                                                 |
-| --------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `fields`                    | `{ [name]: field }`: label, description, options, min, max, props, component, page, section, ...     |
-| `pages`                     | `[{ index, title, sections, fields }]`; each section has `columns`, `full`, `fields` (visual order). |
-| `order`                     | All field names in visual (tab) order.                                                               |
-| `defaults`                  | Initial values from `default` (with `"now"` resolved).                                               |
-| `state(values)`             | `{ hidden, disabled, required, hiddenPages, hiddenSections }` (Sets) for these values.               |
-| `validate(values)`          | `{ [name]: message }` for every field with a problem; `{}` when valid.                               |
-| `visibleData(values)`       | The values to submit: hidden fields and empty values removed.                                        |
-| `layout`                    | The normalized layout (all defaults filled in).                                                      |
-| `version`, `title`, `intro` | From the config (`intro` always a list).                                                             |
-| `warnings`                  | Problems found while compiling (unknown fields, duplicate names, bad patterns, ...).                 |
+| Property                    | What                                                                                                                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fields`                    | `{ [name]: field }`: label, description, options, min, max, props, component, page, section, ...                                                                             |
+| `elements`                  | `{ [name]: element }`: display, title, text (a list), severity, src, alt, props, page, section.                                                                              |
+| `pages`                     | `[{ index, title, sections, fields }]`. Each section has `items` (fields and elements, visual order), `columns` and `full` (items), and `fields` (fields only, focus order). |
+| `order`                     | All field names in visual (tab) order.                                                                                                                                       |
+| `defaults`                  | Initial values from `default` (with `"now"` resolved).                                                                                                                       |
+| `state(values)`             | `{ hidden, disabled, required, hiddenPages, hiddenSections }` (Sets) for these values. `hidden` includes hidden elements.                                                    |
+| `validate(values)`          | `{ [name]: message }` for every field with a problem; `{}` when valid.                                                                                                       |
+| `visibleData(values)`       | The values to submit: hidden fields and empty values removed.                                                                                                                |
+| `layout`                    | The normalized layout (all defaults filled in).                                                                                                                              |
+| `version`, `title`, `intro` | From the config (`intro` always a list).                                                                                                                                     |
+| `warnings`                  | Problems found while compiling (unknown fields, duplicate names, bad patterns, ...).                                                                                         |
 
 Options:
 
@@ -329,7 +377,8 @@ From `@memoryhole/formality/react`. No UI library: field components come from th
 | `formOptions`   | Extra options for react-hook-form's `useForm()`.                                                     |
 
 **`<Field name />`** renders one field with its component, or nothing while it's hidden. Other props go on the wrapping
-`<div data-formality-field="name">`.
+`<div data-formality-field="name">`. **`<Element name />`** does the same for a display element
+(`data-formality-element`), and **`<Item name />`** renders whichever of the two `name` is.
 
 **`useWizard()`**: headless wizard state: `pages` (visible ones), `active`, `isFirst`, `isLast`, `maxVisited`,
 `submitting`, `goTo(position)`, `back()`, `next()` (validates the current page first), `submit()`,
@@ -370,12 +419,35 @@ const components = { ...createMuiFields(), rating: Rating };
 // config: { stars: { type: "integer", component: "rating", min: 1, max: 5 } }
 ```
 
+### Custom display elements
+
+Any React component can be a display element: add it to the same `components` map and name it in `display`. It
+receives `name` and `element` (the compiled element: `display`, `title`, `text` as a list, `severity`, `src`, `alt`,
+`props`, and `config`, the raw config). There's no JSX in configs: put the markup in the component, and pass
+whatever varies from the config through `props`.
+
+```jsx
+function Hotline({ element }) {
+  return (
+    <Card variant="outlined">
+      <CardContent>
+        <Typography variant="h6">{element.title ?? "Jail support hotline"}</Typography>
+        <Link href={`tel:${element.props.number}`}>{element.props.number}</Link>
+      </CardContent>
+    </Card>
+  );
+}
+
+const components = { ...createMuiFields(), hotline: Hotline };
+// config: { hotline_card: { display: "hotline", props: { number: "555-0100" } } }
+```
+
 ## MUI adapter
 
 From `@memoryhole/formality/mui`.
 
-**`createMuiFields(options)`** returns the component map: `text`, `textarea`, `number`, `select` (an Autocomplete),
-`checkbox`, `date`, `time`. Options:
+**`createMuiFields(options)`** returns the component map: the fields `text`, `textarea`, `number`, `select` (an
+Autocomplete), `checkbox`, `date`, `time`, and the display elements `alert`, `divider`, `paragraph`, `image`. Options:
 
 | Option           | Default        | Meaning                                                                      |
 | ---------------- | -------------- | ---------------------------------------------------------------------------- |
@@ -407,8 +479,8 @@ layout: {
 }
 ```
 
-The rendered DOM carries `data-formality-page`, `data-formality-section`, `data-formality-column` and
-`data-formality-field` attributes, for tests and styling.
+The rendered DOM carries `data-formality-page`, `data-formality-section`, `data-formality-column`,
+`data-formality-field` and `data-formality-element` attributes, for tests and styling.
 
 ## Using it on a server
 

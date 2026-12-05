@@ -410,3 +410,54 @@ describe("row flow and spacing", () => {
     expect(document.querySelector(".MuiFormControl-marginDense, .MuiFormControl-marginNormal")).toBeNull();
   });
 });
+
+describe("display elements", () => {
+  const compiled = compileForm({
+    layout: "single",
+    pages: [
+      {
+        sections: [
+          {
+            fields: {
+              note: { display: "alert", title: "Heads up", text: ["First.", "Second."], severity: "warning" },
+              has_lawyer: { type: "boolean", label: "I have a lawyer" },
+              rule: { display: "divider" },
+              tip: { display: "paragraph", text: "Ask for their bar number.", showIf: "has_lawyer" },
+              logo: { display: "image", src: "/logo.png", alt: "Our logo" },
+              banner: { display: "banner", props: { tone: "loud" } },
+            },
+          },
+        ],
+      },
+    ],
+  });
+  const Banner = ({ element }) => <p>banner: {element.props.tone}</p>;
+
+  it("renders alerts, dividers, paragraphs, images and custom components in place", async () => {
+    const user = userEvent.setup();
+    render(
+      <Formality form={compiled} components={{ ...components, banner: Banner }} onSubmit={vi.fn()}>
+        <FormLayout />
+      </Formality>,
+    );
+    const items = [...document.querySelectorAll("[data-formality-element], [data-formality-field]")];
+    expect(items.map((el) => el.dataset.formalityElement ?? el.dataset.formalityField)).toEqual([
+      "note",
+      "has_lawyer",
+      "rule",
+      "logo",
+      "banner",
+    ]);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveClass("MuiAlert-standardWarning");
+    expect(within(alert).getByText("Heads up")).toBeInTheDocument();
+    expect(within(alert).getByText("Second.")).toBeInTheDocument();
+    expect(screen.getByRole("separator")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Our logo" })).toHaveAttribute("src", "/logo.png");
+    expect(screen.getByText("banner: loud")).toBeInTheDocument();
+
+    expect(screen.queryByText("Ask for their bar number.")).toBeNull();
+    await user.click(screen.getByLabelText("I have a lawyer"));
+    expect(screen.getByText("Ask for their bar number.")).toBeInTheDocument();
+  });
+});

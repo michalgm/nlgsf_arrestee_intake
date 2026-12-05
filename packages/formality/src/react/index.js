@@ -1,5 +1,7 @@
 export {
+  Element,
   Field,
+  Item,
   Formality,
   focusField,
   formalityResolver,

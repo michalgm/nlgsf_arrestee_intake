@@ -55,8 +55,14 @@ describe("showcase config", () => {
   });
 
   it("pins the anonymous checkbox to the second column", () => {
-    const [name] = form.pages[0].sections;
+    const name = form.pages[0].sections[1];
     expect(name.columns[1]).toContain("anonymous");
     expect(name.full).toEqual(["bio"]);
+  });
+
+  it("has display elements that are neither fields nor submitted", () => {
+    expect(Object.keys(form.elements)).toEqual(["welcome", "lawyer_tip", "more_rule"]);
+    expect(form.state(valid).hidden).toContain("lawyer_tip");
+    expect(form.order).not.toContain("welcome");
   });
 });
