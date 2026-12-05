@@ -110,7 +110,7 @@ const captcha = async (token) => {
       signal: AbortSignal.timeout(5000),
     });
     body = await verify.json();
-    console.log("Captcha verification response:", body);
+    // console.log("Captcha verification response:", body);
   } catch (e) {
     const error = new Error(`Captcha validation failed (${e.message})`, { cause: e });
     error.status = 503;
