@@ -3,7 +3,7 @@ import express from "express";
 import { createFormSubmit } from "./formSubmit.js";
 import helmet from "helmet";
 import { keyId } from "./encryption.js";
-import { formResponse, loadForms } from "./forms.js";
+import { formResponse, loadForm } from "./forms.js";
 import {
   CAPTCHA_ASSETS,
   CAPTCHA_ENDPOINT,
@@ -18,17 +18,9 @@ import { join, resolve } from "node:path";
 // The built frontend (`npm run build` at the root). PUBLIC_DIR overrides it, relative to the backend directory.
 const PUBLIC_DIR = resolve(import.meta.dirname, "..", process.env.PUBLIC_DIR ?? "../frontend/dist");
 
-const forms = await loadForms();
-const defaultFormId = process.env.DEFAULT_FORM || forms.keys().next().value;
-if (!forms.has(defaultFormId)) {
-  throw new Error(
-    `DEFAULT_FORM "${defaultFormId}" is not one of the registered forms: ${[...forms.keys()].join(", ")}`,
-  );
-}
-// Responses never change while the server runs (forms and settings are read at startup), so build them once.
-const responses = new Map(
-  [...forms.values()].map((form) => [form.id, formResponse(form, { includeDebug: ENABLE_DEBUG_VALUES })]),
-);
+const form = await loadForm();
+// The response never changes while the server runs (the form and settings are read at startup), so build it once.
+const formJson = formResponse(form, { includeDebug: ENABLE_DEBUG_VALUES });
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -76,15 +68,13 @@ const sendIndex = async (req, res, next) => {
 app.get(["/", "/index.html"], sendIndex);
 app.use(express.static(PUBLIC_DIR, { index: false }));
 app.use(express.json({ limit: "32kb" }));
-// A form's config plus the settings the browser needs (encryption key, captcha endpoint), in one response.
-// No id: the default form. Express adds an ETag; no-cache makes browsers revalidate so changes show up.
-app.get("/forms{/:id}", (req, res) => {
-  const response = responses.get(req.params.id ?? defaultFormId);
-  if (!response) return res.status(404).json({ error: "Unknown form" });
+// The form's config plus the settings the browser needs (encryption key, captcha endpoint), in one response.
+// Express adds an ETag; no-cache makes browsers revalidate so changes show up.
+app.get("/forms", (req, res) => {
   res.set({ "Cache-Control": "no-cache" });
-  res.json(response);
+  res.json(formJson);
 });
-app.post("/submit", createFormSubmit(forms));
+app.post("/submit", createFormSubmit(form));
 app.use((err, req, res, _next) => {
   console.error(err.message);
   console.error(err.stack);
@@ -98,7 +88,7 @@ app.use((err, req, res, _next) => {
 });
 app.listen(port, () =>
   console.log(
-    `Listening on port ${port}. Forms: ${[...forms.keys()].join(", ")} (default ${defaultFormId}).` +
+    `Listening on port ${port}. Form: ${form.id}.` +
       ` Encryption: ${ENABLE_ENCRYPTION ? `on (keyId ${keyId})` : "off"}. Captcha: ${ENABLE_CAPTCHA ? "on" : "off"}.`,
   ),
 );

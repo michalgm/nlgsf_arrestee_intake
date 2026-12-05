@@ -190,11 +190,12 @@ const checkFormVersion = (version) => {
 
 // Every saved record says which form (and form version) it came from. Encrypted records also carry both inside
 // the sealed payload; the outer copy is for routing and for knowing which config to decode against.
-export const createFormSubmit = (forms) => async (req, res, next) => {
+export const createFormSubmit = (form) => async (req, res, next) => {
   const { formId, formVersion: rawVersion = null, envelope, data, token } = req.body ?? {};
   try {
-    if (typeof formId !== "string" || !forms.has(formId)) throw badRequest("Unknown form");
-    const form = forms.get(formId);
+    // The page names the form it was loaded with: if the server now serves another, answers meant for the old
+    // form mustn't be stored or checked as the new one.
+    if (formId !== form.id) throw badRequest("This form has changed. Please reload the page and try again.");
     const formVersion = checkFormVersion(rawVersion);
     const success = form.config?.success ?? {};
     const record = ENABLE_ENCRYPTION

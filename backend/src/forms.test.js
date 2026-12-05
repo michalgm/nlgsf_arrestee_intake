@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,12 +36,6 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("form ids", () => {
-  it("parses the FORMS list", async () => {
-    const { parseFormList } = await importForms();
-    expect(parseFormList(" forms/a.js, forms/b.js ,,")).toEqual(["forms/a.js", "forms/b.js"]);
-    expect(parseFormList(undefined)).toEqual(["forms/default.js"]);
-  });
-
   it("derives the id from the file name and rejects unsafe names", async () => {
     const { formIdFromPath } = await importForms();
     expect(formIdFromPath("forms/jail-support.js")).toBe("jail-support");
@@ -50,24 +44,53 @@ describe("form ids", () => {
   });
 });
 
-describe("loadForms", () => {
-  it("loads registered forms by file name, with debugValues", async () => {
-    const { loadForms } = await importForms();
+describe("loadForm", () => {
+  it("loads FORM_CONFIG_FILE from the forms directory, with debugValues; the id is the file name", async () => {
+    const { loadForm } = await importForms();
     writeForm(
       dir,
       "a.js",
       `export default ${JSON.stringify(config({ x: {} }))}; export const debugValues = { x: "hi" };`,
     );
-    writeForm(dir, "b.js", `export default ${JSON.stringify(config({ y: {} }))};`);
-    const forms = await loadForms({ list: ["a.js", "b.js"], baseDir: dir });
-    expect([...forms.keys()]).toEqual(["a", "b"]);
-    expect(forms.get("a").debugValues).toEqual({ x: "hi" });
+    const form = await loadForm({ file: "a.js", dir, env: {} });
+    expect(form).toMatchObject({ id: "a", debugValues: { x: "hi" } });
+    expect(form.compiled.order).toEqual(["x"]);
+  });
+
+  it("defaults to default.js", async () => {
+    const { loadForm } = await importForms();
+    writeForm(dir, "default.js", `export default ${JSON.stringify(config({ y: {} }))};`);
+    const original = process.env.FORM_CONFIG_FILE;
+    delete process.env.FORM_CONFIG_FILE;
+    try {
+      expect((await loadForm({ dir, env: {} })).compiled.order).toEqual(["y"]);
+    } finally {
+      if (original !== undefined) process.env.FORM_CONFIG_FILE = original;
+    }
+  });
+
+  it("follows a symlink: the id is the real file's name, so re-pointing default.js is recorded", async () => {
+    const { loadForm } = await importForms();
+    writeForm(dir, "bayrequest.js", `export default ${JSON.stringify(config({ z: {} }))};`);
+    symlinkSync("./bayrequest.js", join(dir, "default.js"));
+    const form = await loadForm({ file: "default.js", dir, env: {} });
+    expect(form.id).toBe("bayrequest");
+    expect(form.compiled.order).toEqual(["z"]);
+  });
+
+  it("accepts an absolute path, and a path below the forms directory", async () => {
+    const { loadForm } = await importForms();
+    mkdirSync(join(dir, "sub"));
+    const abs = writeForm(dir, "abs.js", `export default ${JSON.stringify(config({ x: {} }))};`);
+    writeForm(join(dir, "sub"), "inner.js", `export default ${JSON.stringify(config({ x: {} }))};`);
+    expect((await loadForm({ file: abs, dir: "/nowhere", env: {} })).id).toBe("abs");
+    expect((await loadForm({ file: "sub/inner.js", dir, env: {} })).id).toBe("inner");
   });
 
   it("loads the real intake form", async () => {
-    const { loadForms } = await importForms({ ENABLE_FILE: "true", DATA_PATH: dir }); // formSubmit needs an output
-    const forms = await loadForms({ list: ["forms/intake.js"] });
-    const intake = forms.get("intake");
+    const { loadForm } = await importForms({ ENABLE_FILE: "true", DATA_PATH: dir }); // formSubmit needs an output
+    const intake = await loadForm({ file: "intake.js", env: {} });
+    expect(intake.id).toBe("intake");
     expect(intake.config.pages.length).toBeGreaterThan(0);
     expect(intake.compiled.warnings).toEqual([]);
     // What the browser would send for the debug values passes the server's checks.
@@ -76,18 +99,30 @@ describe("loadForms", () => {
     expect(checkSubmission(intake.compiled, sent)).toEqual(sent);
   });
 
-  it("fails loudly on a missing file, a bad export or duplicate ids", async () => {
-    const { loadForms } = await importForms();
-    await expect(loadForms({ list: ["missing.js"], baseDir: dir })).rejects.toThrow(/Could not load form "missing"/);
-    writeForm(dir, "bad.js", `export default { title: "no pages" };`);
-    await expect(loadForms({ list: ["bad.js"], baseDir: dir })).rejects.toThrow(
-      /needs "pages", "sections" or "fields"/,
+  it("fails loudly on a missing file, a bad export or an unusable name", async () => {
+    const { loadForm } = await importForms();
+    await expect(loadForm({ file: "missing.js", dir, env: {} })).rejects.toThrow(
+      /Could not load the form from .*missing\.js/,
     );
+    writeForm(dir, "bad.js", `export default { title: "no pages" };`);
+    await expect(loadForm({ file: "bad.js", dir, env: {} })).rejects.toThrow(/needs "pages", "sections" or "fields"/);
+    writeForm(dir, "list.js", `export default [];`);
+    await expect(loadForm({ file: "list.js", dir, env: {} })).rejects.toThrow(/must be a form config object/);
+    writeForm(dir, "Bad Name.js", `export default ${JSON.stringify(config({ x: {} }))};`);
+    await expect(loadForm({ file: "Bad Name.js", dir, env: {} })).rejects.toThrow(/lowercase/);
     writeForm(dir, "short.js", `export default { fields: { x: {} } };`); // shorthand: no pages or sections
-    expect((await loadForms({ list: ["short.js"], baseDir: dir })).get("short").compiled.order).toEqual(["x"]);
+    expect((await loadForm({ file: "short.js", dir, env: {} })).compiled.order).toEqual(["x"]);
+  });
+
+  it("refuses to start with the old FORMS or DEFAULT_FORM set, rather than quietly serving another form", async () => {
+    const { loadForm } = await importForms();
     writeForm(dir, "a.js", `export default ${JSON.stringify(config({ x: {} }))};`);
-    await expect(loadForms({ list: ["a.js", "sub/../a.js"], baseDir: dir })).rejects.toThrow(/Two forms are named "a"/);
-    await expect(loadForms({ list: [], baseDir: dir })).rejects.toThrow(/No forms registered/);
+    await expect(loadForm({ file: "a.js", dir, env: { FORMS: "forms/intake.js" } })).rejects.toThrow(
+      /FORMS no longer exist.*FORM_CONFIG_FILE/,
+    );
+    await expect(loadForm({ file: "a.js", dir, env: { FORMS: "x", DEFAULT_FORM: "y" } })).rejects.toThrow(
+      /FORMS and DEFAULT_FORM/,
+    );
   });
 });
 

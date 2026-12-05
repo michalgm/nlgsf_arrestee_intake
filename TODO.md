@@ -76,11 +76,14 @@ When something is done, delete it (git history has it) or move a one-line note t
   and is blocked by our script-src; all current browsers have DecompressionStream.)
 - **No caching of the compiled form**: compiling takes ~5 ms (23 ms cold) in the browser and can't be stored (it
   has functions). The backend builds each `/forms` response once at startup instead of per request.
-- **Forms are registered by environment variable, not code**: `FORMS=forms/default.js,...` (default
-  `forms/default.js`, relative to `backend/`), `DEFAULT_FORM` (default: first). Each file default-exports its config
-  and may export `debugValues`; the file name is the id. Explicit list rather than "everything in a folder", so a
-  stray file can't go live. Request ids are only looked up in the registry built at startup, never used as paths.
-- **One endpoint**: `GET /forms/:id` (no id = default form) → `{ id, version, config, settings, debugValues? }`;
+- **The server serves one form, named by `FORM_CONFIG_FILE`** (a file in `backend/forms/`, default `default.js`,
+  usually a symlink): replaces the `FORMS` list and `DEFAULT_FORM`, which the server now refuses to start with so a
+  stale `.env` can't quietly serve the wrong form. The id (recorded with each submission) is the real file's name,
+  so re-pointing the symlink is visible in the data. A client-chosen id added surface for little use, and once forms
+  are tied to domains `/forms/:id` would let any domain fetch any registered form. `/submit` rejects a `formId` that
+  isn't the served form ("reload the page"). If more than one form is ever needed per server, the likely shape is a
+  backend-only host to form map.
+- **One endpoint**: `GET /forms` → `{ id, version, config, settings, debugValues? }`;
   `/pubkey` is gone. One call keeps config, key and captcha state consistent, is one round trip on bad phone
   connections, and gives one loading/error state. `debugValues` only outside production.
 - **Encryption and captcha on/off are backend settings, not form config**: they're security policy (the client

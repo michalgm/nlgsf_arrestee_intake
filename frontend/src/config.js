@@ -1,8 +1,10 @@
 // Loads a form. Returns { id, version, config, settings: { encryption, captcha }, debugValues?, local? }.
 //
-// Production, and `npm run dev:server`: from the backend, GET /forms/:id (no id: the server's default form).
+// Production, and `npm run dev:server`: from the backend, GET /forms. The server decides which form that is
+// (FORM_CONFIG_FILE), so the page can't ask for another: ?form= is ignored.
 // `npm run dev`: imported straight from backend/forms/<id>.js, so editing a form hot-reloads the page with no
-// backend involved. Local forms have no encryption or captcha settings, and App doesn't send them anywhere.
+// backend involved. ?form=<file name> picks another form there; without it, the one FORM_CONFIG_FILE names.
+// Local forms have no encryption or captcha settings, and App doesn't send them anywhere.
 
 export const LOCAL_FORMS = import.meta.env.DEV && import.meta.env.MODE !== "server";
 
@@ -28,16 +30,12 @@ async function loadLocalForm(id = import.meta.env.VITE_DEFAULT_FORM) {
   };
 }
 
-async function loadServerForm(id) {
-  const url = id ? `/forms/${encodeURIComponent(id)}` : "/forms";
+async function loadServerForm() {
   let response;
   try {
-    response = await fetch(url);
+    response = await fetch("/forms");
   } catch (e) {
     throw new Error(`Could not reach the server (${e.message})`, { cause: e });
-  }
-  if (response.status === 404) {
-    throw Object.assign(new Error(`There is no form called "${id}". Please check the link.`), { permanent: true });
   }
   if (!response.ok) throw new Error(`Could not load the form (HTTP ${response.status})`);
   return response.json();

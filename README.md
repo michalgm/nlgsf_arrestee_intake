@@ -55,8 +55,8 @@ npm run dev:server   # backend on :7000 + frontend: forms loaded from the backen
 
 **`npm run dev`** is for working on forms and the UI. The browser imports `backend/forms/<id>.js` directly, so
 editing a form reloads the page at once, and no backend runs. Nothing is encrypted or sent: Submit shows the
-form's success message and logs the data to the browser console. Without `?form=`, it shows the backend's default
-form (`DEFAULT_FORM`, else the first of `FORMS`, read from `backend/.env`).
+form's success message and logs the data to the browser console. It shows the form `FORM_CONFIG_FILE` names (read
+from `backend/.env`, default `default.js`); `?form=<file name>` shows another file from `backend/forms/`.
 
 **`npm run dev:server`** runs the real flow: encryption, captcha, `/submit`, and the server's checks. It needs
 `backend/.env` (`cp backend/.env.example backend/.env`, then see Configuration) with `PORT=7000`, since Vite proxies
@@ -66,7 +66,7 @@ Useful URL flags in the browser:
 
 | Flag                            | Effect                                                                                                             |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `?form=<id>`                    | Show a specific form (default: `DEFAULT_FORM`).                                                                    |
+| `?form=<file name>`             | Show another form from `backend/forms/` (`npm run dev` only: the server serves one form).                          |
 | `?debug=1`                      | Prefill the form's `debugValues` (always in `npm run dev`; from the server only when `ENABLE_DEBUG_VALUES` is on). |
 | `?nosubmit=1`                   | Go through submitting without sending anything (`dev:server`).                                                     |
 | `?theme=dark`, `?theme=light`   | Override the light or dark theme (the default follows the browser or system setting).                              |
@@ -88,14 +88,13 @@ The backend reads `backend/.env`. (See `backend/.env.example` for example values
 
 ### Server and forms
 
-| Variable              | Default            | Meaning                                                                                          |
-| --------------------- | ------------------ | ------------------------------------------------------------------------------------------------ |
-| `PORT`                | `3000`             | Port to listen on.                                                                               |
-| `NODE_ENV`            |                    | `development` shows full error messages and turns on `ENABLE_DEBUG_VALUES` by default.           |
-| `ENABLE_DEBUG_VALUES` | on in development  | Serve forms' `debugValues` for `?debug=1`. Safe in production only if they're made-up test data. |
-| `FORMS`               | `forms/default.js` | Comma-separated form modules, relative to `backend/`. The file name is the form id.              |
-| `DEFAULT_FORM`        | first in `FORMS`   | Form shown when the URL doesn't pick one.                                                        |
-| `PUBLIC_DIR`          | `../frontend/dist` | Built frontend to serve, relative to `backend/`.                                                 |
+| Variable              | Default            | Meaning                                                                                                                                                         |
+| --------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                | `3000`             | Port to listen on.                                                                                                                                              |
+| `NODE_ENV`            |                    | `development` shows full error messages and turns on `ENABLE_DEBUG_VALUES` by default.                                                                          |
+| `ENABLE_DEBUG_VALUES` | on in development  | Serve forms' `debugValues` for `?debug=1`. Safe in production only if they're made-up test data.                                                                |
+| `FORM_CONFIG_FILE`    | `default.js`       | The form to serve: a file in `backend/forms/` (or an absolute path). It can be a symlink: the form's id, recorded in every submission, is the real file's name. |
+| `PUBLIC_DIR`          | `../frontend/dist` | Built frontend to serve, relative to `backend/`.                                                                                                                |
 
 ### Encryption
 
@@ -180,7 +179,8 @@ export default {
 };
 ```
 
-Register it in `FORMS` and open it with `?form=<file name>`. The full format (field types, conditions in
+Serve it by setting `FORM_CONFIG_FILE` to its file name, or by pointing the `default.js` symlink at it (the
+server serves one form, and `npm run dev` can show any of them with `?form=<file name>`). The full format (field types, conditions in
 [JSON Logic](https://jsonlogic.com), checks, layout options) is documented in
 [packages/formality/README.md](packages/formality/README.md); `packages/formality/src/demo/showcaseConfig.js` uses
 every feature.

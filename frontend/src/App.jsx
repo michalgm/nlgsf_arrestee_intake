@@ -11,8 +11,8 @@ import { Showcase } from "@memoryhole/formality/demo";
 import { FormLayout, Markdown, createMuiFields } from "@memoryhole/formality/mui";
 import { Formality } from "@memoryhole/formality/react";
 
-// URL flags: ?form=<id> picks a form (default: the server's), ?debug=1 prefills test data, ?nosubmit=1 skips the
-// POST, ?showcase[=single] shows the formality demo.
+// URL flags: ?form=<file name> picks a form (npm run dev only: the server serves one form), ?debug=1 prefills test
+// data, ?nosubmit=1 skips the POST, ?showcase[=single] shows the formality demo.
 const urlParams = new URLSearchParams(window.location.search);
 
 const fields = createMuiFields({ timeSaveFormat: "hh:mm A" });

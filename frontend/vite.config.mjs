@@ -10,12 +10,10 @@ const BACKEND = "http://localhost:7000"; // the backend dev server (PORT in back
 const BACKEND_DIR = join(import.meta.dirname, "..", "backend");
 const FORMS_DIR = join(BACKEND_DIR, "forms");
 
-// The form shown without ?form=, worked out like the backend does: DEFAULT_FORM, else the first of FORMS.
+// The form shown by `npm run dev` without ?form=: the file FORM_CONFIG_FILE names, as the backend reads it.
 const defaultFormId = (mode) => {
-  const env = loadEnv(mode, BACKEND_DIR, ["FORMS", "DEFAULT_FORM"]);
-  if (env.DEFAULT_FORM) return env.DEFAULT_FORM;
-  const first = (env.FORMS ?? "forms/default.js").split(",")[0].trim();
-  return basename(first, extname(first));
+  const file = loadEnv(mode, BACKEND_DIR, ["FORM_CONFIG_FILE"]).FORM_CONFIG_FILE || "default.js";
+  return basename(file, extname(file));
 };
 
 // Server mode: Vite doesn't see backend forms change. When one does, nodemon restarts the backend; wait until it

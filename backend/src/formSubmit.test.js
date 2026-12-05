@@ -29,7 +29,7 @@ const compiled = compileForm(config, { dateSlackDays: 1 });
 
 // formSubmit reads the environment at import: set it, then import a fresh copy. Files go to a temp dir;
 // email and captcha are off.
-const setup = async (env) => {
+const setup = async (env, formConfig = {}) => {
   vi.resetModules();
   const dataPath = mkdtempSync(join(tmpdir(), "submit-test-"));
   for (const k of [
@@ -43,12 +43,7 @@ const setup = async (env) => {
     delete process.env[k];
   Object.assign(process.env, { ENABLE_FILE: "true", DATA_PATH: dataPath, ...env });
   const { createFormSubmit } = await import("./formSubmit.js");
-  const handler = createFormSubmit(
-    new Map([
-      ["intake", { config, compiled }],
-      ["custom", { config: { ...config, success: { title: "Got it", message: "Custom message" } }, compiled }],
-    ]),
-  );
+  const handler = createFormSubmit({ id: "intake", config: { ...config, ...formConfig }, compiled });
   const submit = async (body) => {
     const res = { send: vi.fn() };
     const next = vi.fn();
@@ -71,17 +66,24 @@ describe("formSubmit, encryption off", () => {
   });
 
   it("returns the form's own success text, else the default", async () => {
-    const { submit } = await setup({ ENABLE_ENCRYPTION: "false" });
-    const custom = await submit({ formId: "custom", data: { name: "Ann" } });
+    const custom = await (
+      await setup({ ENABLE_ENCRYPTION: "false" }, { success: { title: "Got it", message: "Custom message" } })
+    ).submit({ formId: "intake", data: { name: "Ann" } });
     expect(custom.res.send).toHaveBeenCalledWith({ title: "Got it", message: "Custom message" });
-    const plain = await submit({ formId: "intake", data: { name: "Ann" } });
+    const plain = await (
+      await setup({ ENABLE_ENCRYPTION: "false" })
+    ).submit({ formId: "intake", data: { name: "Ann" } });
     expect(plain.res.send.mock.calls[0][0].title).toEqual(expect.any(String));
   });
 
-  it("rejects unknown forms and missing data", async () => {
+  it("rejects a form id that isn't the served form's, and missing data", async () => {
     const { submit, saved } = await setup({ ENABLE_ENCRYPTION: "false" });
-    expect((await submit({ formId: "nope", data: {} })).error).toMatchObject({ status: 400, message: "Unknown form" });
-    expect((await submit({ data: {} })).error).toMatchObject({ status: 400 });
+    const changed = "This form has changed. Please reload the page and try again.";
+    expect((await submit({ formId: "nope", data: { name: "Ann" } })).error).toMatchObject({
+      status: 400,
+      message: changed,
+    });
+    expect((await submit({ data: { name: "Ann" } })).error).toMatchObject({ status: 400, message: changed });
     expect((await submit({ formId: "intake" })).error).toMatchObject({ status: 400, message: "Invalid data" });
     expect(saved()).toEqual([]);
   });
