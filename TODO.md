@@ -10,6 +10,9 @@ When something is done, delete it (git history has it) or move a one-line note t
   `useMediaQuery(..., { noSsr: true })` rather than MUI's CSS-variables colour schemes, which inject an inline script
   that our CSP blocks. Dark mode has a lighter primary (`#4fc3f7`); the header uses `primary.contrastText`. No manual
   toggle yet.
+- **Simple forms need no pages or sections**: `fields` for `sections`, `sections` for `pages`, at the form level or on
+  a page (`normalizePages` in `core/compile.js`). The compiled form always has pages and sections; the server's startup
+  check compiles and requires at least one page instead of insisting on a `pages` array.
 - **`npm run dev` loads forms locally** (`import.meta.glob` of `backend/forms/*.js` in `frontend/src/config.js`):
   instant reload when a form changes, no backend. No encryption/captcha; Submit only logs. `npm run dev:server`
   (`vite --mode server` + backend) keeps the production path, with a Vite plugin that reloads the page once nodemon

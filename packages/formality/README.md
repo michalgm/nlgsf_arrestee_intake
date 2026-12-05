@@ -97,12 +97,33 @@ The date and time pickers need a `LocalizationProvider` with the dayjs adapter s
   intro: ["Paragraph one.", "..."], // optional; a string or a list of paragraphs
   success: { title, message },      // optional; not used by formality (e.g. returned by a server after submit)
   layout: "wizard",                 // optional; see Layout
-  pages: [ ... ],                   // required, at least one
+  pages: [ ... ],                   // required: pages, or sections, or fields (see Simple forms)
   rules: [ ... ],                   // optional; form-level rules
 }
 ```
 
 `title`, `intro` and `success` are carried for the app's use; the MUI layouts don't render them.
+
+### Simple forms
+
+You don't need pages and sections to make a simple form. `fields` can stand in for `sections` (one section), and
+`sections` for `pages` (one page), at the form level or on any page:
+
+```js
+// A whole form
+{ fields: { name: { required: true }, email: { format: "email" } } }
+
+// A form with several sections but no pages
+{ sections: [{ title: "You", fields: { ... } }, { title: "Event", fields: { ... } }] }
+
+// A wizard where one step is just a list of fields
+{ pages: [{ title: "Basics", fields: { ... } }, { title: "Details", sections: [ ... ] }] }
+```
+
+The implied section takes `columns`, `flow` and `spacing` from the level that has the shorthand
+(`{ columns: 2, fields: { ... } }`); a page's own `title`, `showIf` and `hideIf` stay the page's. If you need a section
+title or a section-level `showIf`, use `sections`. A level that has more than one of `pages`, `sections` and `fields`
+warns, and the first one wins. The compiled form always has `pages` and `sections`.
 
 ### Layout
 
@@ -115,6 +136,8 @@ A string, `"wizard"` or `"single"`, or an object:
 | `breakpoint` | `"sm"`                                             | Below this width, multi-column sections collapse to one column.   |
 | `spacing`    | `3`                                                | Space between fields, in MUI theme spacing units.                 |
 | `slotProps`  | `{}`                                               | Props for the layout's parts (see [MUI adapter](#mui-adapter)).   |
+
+A form with one page is `"single"` unless you ask for `"wizard"`.
 
 ### Pages
 

@@ -32,10 +32,10 @@ export const formIdFromPath = (path) => {
   return id;
 };
 
-// Shallow structural check; full config validation (checkConfig, compileForm strict) runs in the frontend tests.
+// Shallow structural check; full config validation (checkConfig, compileForm strict) runs in the tests.
 const checkConfig = (id, config) => {
-  if (!config || typeof config !== "object" || !Array.isArray(config.pages) || !config.pages.length) {
-    throw new Error(`Form "${id}": the default export must be a form config with a non-empty "pages" array`);
+  if (!config || typeof config !== "object" || Array.isArray(config)) {
+    throw new Error(`Form "${id}": the default export must be a form config object`);
   }
 };
 
@@ -57,6 +57,9 @@ export async function loadForms({
     checkConfig(id, mod.default);
     // A day of slack on "now" bounds: the server's date may differ from the date where the person is.
     const compiled = compileForm(mod.default, { dateSlackDays: 1 });
+    if (!compiled.pages.length) {
+      throw new Error(`Form "${id}": the config needs "pages", "sections" or "fields" (with at least one field)`);
+    }
     forms.set(id, { id, config: mod.default, compiled, debugValues: mod.debugValues });
   }
   if (!forms.size) throw new Error("No forms registered (FORMS is empty)");

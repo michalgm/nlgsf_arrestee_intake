@@ -106,6 +106,15 @@ const element = {
 
 const fieldOrElement = { if: { required: ["display"] }, then: element, else: field };
 
+const fieldsMap = { type: "object", additionalProperties: fieldOrElement };
+
+// A section's layout options. A page or the form can hold them too when it uses the `fields` shorthand.
+const sectionOptions = {
+  columns: { type: "integer", minimum: 1, maximum: 6 },
+  flow: { enum: ["column", "row"], description: "Fill columns top to bottom (default) or rows left to right" },
+  spacing: { type: "number", minimum: 0, description: "Space between fields (theme spacing units)" },
+};
+
 const section = {
   type: "object",
   additionalProperties: false,
@@ -113,24 +122,27 @@ const section = {
   properties: {
     title: { type: "string" },
     description: { type: "string" },
-    columns: { type: "integer", minimum: 1, maximum: 6 },
-    flow: { enum: ["column", "row"], description: "Fill columns top to bottom (default) or rows left to right" },
-    spacing: { type: "number", minimum: 0, description: "Space between fields (theme spacing units)" },
+    ...sectionOptions,
     showIf: condition,
     hideIf: condition,
-    fields: { type: "object", additionalProperties: fieldOrElement },
+    fields: fieldsMap,
   },
 };
 
+const sections = { type: "array", items: section, minItems: 1 };
+
+// A page has `sections`, or `fields` as shorthand for a single section.
 const page = {
   type: "object",
   additionalProperties: false,
-  required: ["sections"],
+  anyOf: [{ required: ["sections"] }, { required: ["fields"] }],
   properties: {
     title: { type: "string" },
     showIf: condition,
     hideIf: condition,
-    sections: { type: "array", items: section, minItems: 1 },
+    sections,
+    fields: fieldsMap,
+    ...sectionOptions,
   },
 };
 
@@ -183,7 +195,8 @@ export const configSchema = {
   $schema: "http://json-schema.org/draft-07/schema#",
   type: "object",
   additionalProperties: false,
-  required: ["pages"],
+  // `pages`, or `sections` (one page), or `fields` (one page, one section)
+  anyOf: [{ required: ["pages"] }, { required: ["sections"] }, { required: ["fields"] }],
   properties: {
     version: { type: ["string", "number"] },
     title: { type: "string", description: "Shown at the top of the form" },
@@ -199,6 +212,9 @@ export const configSchema = {
     },
     layout,
     pages: { type: "array", items: page, minItems: 1 },
+    sections,
+    fields: fieldsMap,
+    ...sectionOptions,
     rules: { type: "array", items: rule },
   },
 };

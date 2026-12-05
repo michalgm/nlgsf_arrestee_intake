@@ -144,6 +144,29 @@ const normalizeLayout = (layout, pageCount) => {
   };
 };
 
+// Shorthand for simple forms: `fields` stands in for `sections` (one section), and `sections` for `pages` (one
+// page). The implied section takes `columns`, `flow` and `spacing` from the level that has the shorthand; a page's
+// own `title`, `showIf` and `hideIf` stay the page's. Returns the full `pages` list.
+const SECTION_OPTIONS = ["columns", "flow", "spacing"];
+const sectionsOf = (holder) => {
+  if (holder.sections) return holder.sections;
+  if (!holder.fields) return [];
+  const options = Object.fromEntries(SECTION_OPTIONS.filter((k) => holder[k] !== undefined).map((k) => [k, holder[k]]));
+  return [{ ...options, fields: holder.fields }];
+};
+const warnIfSeveral = (holder, keys, where, warnings) => {
+  const given = keys.filter((k) => holder[k] != null);
+  if (given.length > 1) warnings.push(`${where}: has ${given.map((k) => `"${k}"`).join(" and ")}; use one`);
+};
+const normalizePages = (config, warnings) => {
+  warnIfSeveral(config, ["pages", "sections", "fields"], "config", warnings);
+  if (!config.pages) return config.sections || config.fields ? [{ sections: sectionsOf(config) }] : [];
+  return config.pages.map((page, i) => {
+    warnIfSeveral(page, ["sections", "fields"], `pages[${i}]`, warnings);
+    return { ...page, sections: sectionsOf(page) };
+  });
+};
+
 // Options: strict throws on config warnings; dateSlackDays widens "now" date bounds by that many days (for a
 // server checking submissions from people in other timezones).
 export function compileForm(config, { strict = false, dateSlackDays = 0 } = {}) {
@@ -160,9 +183,10 @@ export function compileForm(config, { strict = false, dateSlackDays = 0 } = {}) 
     return c;
   };
 
-  const layout = normalizeLayout(config.layout, config.pages?.length ?? 0);
+  const pageConfigs = normalizePages(config, warnings);
+  const layout = normalizeLayout(config.layout, pageConfigs.length);
 
-  (config.pages ?? []).forEach((page, pageIdx) => {
+  pageConfigs.forEach((page, pageIdx) => {
     const pageWhere = `pages[${pageIdx}]`;
     const pageVisible = combine(cond(pageWhere, page.showIf), cond(pageWhere, page.hideIf));
 

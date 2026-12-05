@@ -80,7 +80,11 @@ describe("loadForms", () => {
     const { loadForms } = await importForms();
     await expect(loadForms({ list: ["missing.js"], baseDir: dir })).rejects.toThrow(/Could not load form "missing"/);
     writeForm(dir, "bad.js", `export default { title: "no pages" };`);
-    await expect(loadForms({ list: ["bad.js"], baseDir: dir })).rejects.toThrow(/non-empty "pages"/);
+    await expect(loadForms({ list: ["bad.js"], baseDir: dir })).rejects.toThrow(
+      /needs "pages", "sections" or "fields"/,
+    );
+    writeForm(dir, "short.js", `export default { fields: { x: {} } };`); // shorthand: no pages or sections
+    expect((await loadForms({ list: ["short.js"], baseDir: dir })).get("short").compiled.order).toEqual(["x"]);
     writeForm(dir, "a.js", `export default ${JSON.stringify(config({ x: {} }))};`);
     await expect(loadForms({ list: ["a.js", "sub/../a.js"], baseDir: dir })).rejects.toThrow(/Two forms are named "a"/);
     await expect(loadForms({ list: [], baseDir: dir })).rejects.toThrow(/No forms registered/);

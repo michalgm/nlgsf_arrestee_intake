@@ -654,3 +654,62 @@ describe("multiple choice", () => {
     ]);
   });
 });
+
+describe("layout shorthand", () => {
+  const fields = { a: {}, b: { required: true } };
+  const longhand = compileForm({ pages: [{ sections: [{ fields }] }] });
+
+  it("`fields` alone is one page with one section", () => {
+    const f = compileForm({ fields });
+    expect(f.pages).toHaveLength(1);
+    expect(f.pages[0].sections).toHaveLength(1);
+    expect(f.order).toEqual(["a", "b"]);
+    expect(f.layout.type).toBe("single");
+    expect(f.validate({})).toEqual(longhand.validate({}));
+  });
+
+  it("`sections` alone is one page", () => {
+    const f = compileForm({ sections: [{ title: "One", fields }, { fields: { c: {} } }] });
+    expect(f.pages).toHaveLength(1);
+    expect(f.pages[0].sections.map((s) => s.title)).toEqual(["One", undefined]);
+    expect(f.order).toEqual(["a", "b", "c"]);
+  });
+
+  it("a page can have `fields` instead of sections, mixing with longhand pages", () => {
+    const f = compileForm({
+      pages: [
+        { title: "Quick", fields },
+        { title: "Longer", sections: [{ title: "S", fields: { c: {} } }] },
+      ],
+    });
+    expect(f.pages.map((p) => p.title)).toEqual(["Quick", "Longer"]);
+    expect(f.pages[0].sections).toHaveLength(1);
+    expect(f.layout.type).toBe("wizard");
+  });
+
+  it("the implied section takes columns, flow and spacing; the page keeps its title and conditions", () => {
+    const f = compileForm({ columns: 2, spacing: 1, fields: { a: {}, b: {} } });
+    expect(f.pages[0].sections[0]).toMatchObject({ columnCount: 2, spacing: 1, columns: [["a"], ["b"]] });
+    const p = compileForm({ pages: [{ title: "P", showIf: "x", flow: "row", columns: 2, fields: { a: {}, x: {} } }] });
+    expect(p.pages[0]).toMatchObject({ title: "P" });
+    expect(p.pages[0].sections[0]).toMatchObject({ flow: "row", columnCount: 2 });
+    expect(p.state({}).hiddenPages).toEqual(new Set([0]));
+  });
+
+  it("matches the config schema, and rejects a config with none of pages, sections or fields", () => {
+    expect(checkConfig({ fields })).toEqual([]);
+    expect(checkConfig({ sections: [{ fields }] })).toEqual([]);
+    expect(checkConfig({ pages: [{ fields }] })).toEqual([]);
+    expect(checkConfig({ title: "Nothing" })).not.toEqual([]);
+    expect(checkConfig({ pages: [{ title: "Empty page" }] })).not.toEqual([]);
+  });
+
+  it("warns when a level has more than one of pages, sections and fields", () => {
+    expect(compileForm({ fields, sections: [{ fields }] }).warnings).toEqual([
+      'config: has "sections" and "fields"; use one',
+    ]);
+    expect(compileForm({ pages: [{ fields, sections: [{ fields: { c: {} } }] }] }).warnings).toEqual([
+      'pages[0]: has "sections" and "fields"; use one',
+    ]);
+  });
+});
