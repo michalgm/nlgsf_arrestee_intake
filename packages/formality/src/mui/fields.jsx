@@ -11,7 +11,9 @@ import {
   Divider,
   FormControl,
   FormControlLabel,
+  FormGroup,
   FormHelperText,
+  FormLabel,
   TextField,
   Typography,
 } from "@mui/material";
@@ -118,6 +120,38 @@ const CheckboxInput = ({ name, field, disabled, required, error }) => {
   );
 };
 
+// A group of checkboxes for a `multiple` enum field: the value is the list of checked options' values, kept in
+// the order the options are defined. `field.props` goes on the FormGroup (e.g. `row: true` to lay them out in a row).
+const CheckboxGroupInput = ({ name, field, disabled, required, error }) => {
+  const { field: input } = useController({ name });
+  const options = field.options ?? [];
+  const checked = Array.isArray(input.value) ? input.value : [];
+  const toggle = (value, on) =>
+    input.onChange(options.map((o) => o.value).filter((v) => (v === value ? on : checked.includes(v))));
+  const { sx, ...props } = field.props ?? {};
+  return (
+    <FormControl component="fieldset" error={!!error} disabled={disabled} required={required}>
+      <FormLabel component="legend">{field.label}</FormLabel>
+      <FormGroup onBlur={input.onBlur} sx={{ ml: 5, ...sx }} {...props}>
+        {options.map((o, i) => (
+          <FormControlLabel
+            key={String(o.value)}
+            label={o.label}
+            control={
+              <Checkbox
+                checked={checked.includes(o.value)}
+                onChange={(e) => toggle(o.value, e.target.checked)}
+                inputRef={i === 0 ? input.ref : undefined}
+              />
+            }
+          />
+        ))}
+      </FormGroup>
+      {(error || field.description) && <FormHelperText>{helper(error, field)}</FormHelperText>}
+    </FormControl>
+  );
+};
+
 // Date and time pickers store strings in `saveFormat`. While the user is mid-typing (or typed something
 // invalid) we store INVALID, and keep the picker's own dayjs object so its typed text isn't reset.
 // Only date pickers take minDate/maxDate (a TimePicker passes unknown props on to the DOM).
@@ -207,6 +241,7 @@ export function createMuiFields({
     number: TextInput,
     select: SelectInput,
     checkbox: CheckboxInput,
+    checkboxes: CheckboxGroupInput,
     date: makePicker(DatePicker, {
       dateBounds: true,
       format: dateFormat,

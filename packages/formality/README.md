@@ -151,17 +151,24 @@ Every field key is optional; `{}` is a required-less text field labelled from it
 
 **What it is**
 
-| Key         | Meaning                                                                                                                                             |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`      | `"string"` (default), `"number"`, `"integer"`, `"boolean"`, `"date"`, `"time"`. Decides the stored value.                                           |
-| `enum`      | Options: a list of values (`["a", "b"]`) or of `{ value, label }`. Renders a select.                                                                |
-| `multiple`  | With `enum`: choose any number of the options. The value is a list (default `[]`); empty counts as empty, and each item must be one of the options. |
-| `multiline` | Render a string as a textarea.                                                                                                                      |
-| `component` | Render with this component instead (a key in the `components` map, e.g. `"textarea"` or your own).                                                  |
-| `default`   | Initial value. Dates accept `"now"` (today, local time). Booleans default to `false`.                                                               |
+| Key         | Meaning                                                                                                                                                                                                                                       |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`      | `"string"` (default), `"number"`, `"integer"`, `"boolean"`, `"date"`, `"time"`. Decides the stored value.                                                                                                                                     |
+| `enum`      | Options: a list of values (`["a", "b"]`) or of `{ value, label }`. Renders a select.                                                                                                                                                          |
+| `multiple`  | With `enum`: choose any number of the options. The value is a list (default `[]`); empty counts as empty, and each item must be one of the options. Drawn as a multi-select; use `component: "checkboxes"` for a group of checkboxes instead. |
+| `multiline` | Render a string as a textarea.                                                                                                                                                                                                                |
+| `component` | Render with this component instead (a key in the `components` map, e.g. `"textarea"` or your own).                                                                                                                                            |
+| `default`   | Initial value. Dates accept `"now"` (today, local time). Booleans default to `false`.                                                                                                                                                         |
 
 The component is picked from these, first match: `boolean` → `checkbox`, `date` → `date`, `time` → `time`, `enum` →
 `select`, `multiline` → `textarea`, `number`/`integer` → `number`, else `text`.
+
+`component: "checkboxes"` is for a `multiple` enum: a labelled group of checkboxes, one per option, in option order
+(`props` go on the group, e.g. `props: { row: true }` for a row). Without `multiple: true` it has no list to fill.
+
+```js
+best_times: { enum: ["Mornings", "Afternoons", "Evenings"], multiple: true, component: "checkboxes", props: { row: true } },
+```
 
 **How it looks**
 
@@ -477,7 +484,7 @@ const components = { ...createMuiFields(), hotline: Hotline };
 From `@memoryhole/formality/mui`.
 
 **`createMuiFields(options)`** returns the component map: the fields `text`, `textarea`, `number`, `select` (an
-Autocomplete), `checkbox`, `date`, `time`, and the display elements `alert`, `divider`, `paragraph`, `image`. Options:
+Autocomplete), `checkbox`, `checkboxes` (a group, for `multiple` enums), `date`, `time`, and the display elements `alert`, `divider`, `paragraph`, `image`. Options:
 
 | Option           | Default        | Meaning                                                                      |
 | ---------------- | -------------- | ---------------------------------------------------------------------------- |

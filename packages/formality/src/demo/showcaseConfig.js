@@ -67,6 +67,14 @@ export const showcaseConfig = {
               pattern: "^[0-9 ()+-]{7,}$", // pattern
               message: "Digits, spaces and ()+- only", // custom message for format/pattern failures
             },
+            best_times: {
+              // component: "checkboxes": a multiple choice drawn as a group of checkboxes (props go on the group)
+              enum: ["Mornings", "Afternoons", "Evenings"],
+              multiple: true,
+              component: "checkboxes",
+              description: "Pick any that suit you",
+              props: { row: true },
+            },
             contact_preference: {
               enum: [
                 { value: "email", label: "Email me" }, // enum options with labels

@@ -435,6 +435,54 @@ describe("multiple choice", () => {
   });
 });
 
+describe("checkbox group", () => {
+  const compiled = compileForm({
+    layout: "single",
+    pages: [
+      {
+        sections: [
+          {
+            fields: {
+              needs: {
+                enum: ["Bail", "Lawyer", { value: "ride", label: "A ride home" }],
+                multiple: true,
+                component: "checkboxes",
+                required: true,
+                description: "Pick any",
+              },
+            },
+          },
+        ],
+      },
+    ],
+  });
+
+  it("renders one checkbox per option under a labelled group, and submits the checked ones in option order", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(
+      <Formality form={compiled} components={components} onSubmit={onSubmit}>
+        <FormLayout />
+      </Formality>,
+    );
+    const group = screen.getByRole("group", { name: /^Needs/ });
+    expect(within(group).getAllByRole("checkbox")).toHaveLength(3);
+    expect(screen.getByText("Pick any")).toBeInTheDocument();
+
+    await user.click(button("Submit")); // nothing checked yet
+    expect(await screen.findByText("This field is required")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("checkbox", { name: "A ride home" }));
+    await user.click(screen.getByRole("checkbox", { name: "Bail" }));
+    await user.click(screen.getByRole("checkbox", { name: "Lawyer" }));
+    await user.click(screen.getByRole("checkbox", { name: "Lawyer" })); // and off again
+    await user.click(button("Submit"));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toEqual({ needs: ["Bail", "ride"] });
+  });
+});
+
 describe("display elements", () => {
   const compiled = compileForm({
     layout: "single",
