@@ -43,6 +43,8 @@ function useLoadedForm(id) {
         components: fields,
         sealer: encryption ? await createSealer(encryption) : null,
         defaultValues: urlParams.get("debug") ? loaded.debugValues : undefined,
+        // npm run dev: loaded from the module; keeps the success text (the server would normally return it)
+        local: loaded.local ? { success: loaded.config.success } : null,
       };
       // Last: it attaches a hidden widget to the page, which nothing would remove if a step above failed.
       result.captcha = captcha ? createCaptcha(captcha) : null;
@@ -84,7 +86,15 @@ function ArresteeForm() {
         const body = loaded.sealer
           ? { ...meta, token, envelope: loaded.sealer.seal({ ...meta, submittedAt: new Date().toISOString(), data }) }
           : { ...meta, token, data };
-        if (!urlParams.get("nosubmit")) {
+        if (loaded.local) {
+          // npm run dev: the form came from the module, not the server, so there's nowhere to send it.
+          console.info("Local dev form: not sent.", body);
+          const { title = "Not sent", message = "" } = loaded.local.success ?? {};
+          setSuccess({
+            title,
+            message: `${message}\n\n_Local dev mode (\`npm run dev\`): nothing was sent. The data is in the console._`,
+          });
+        } else if (!urlParams.get("nosubmit")) {
           const response = await axios.post("/submit", body);
           setSuccess(response.data);
         }

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
+    "dev:server": "vite dev --mode server",
     "build": "vite build",
     "preview": "vite preview"
   },

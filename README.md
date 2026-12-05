@@ -49,21 +49,27 @@ Requires Node 22+.
 
 ```sh
 npm install
-cp backend/.env.example backend/.env   # then edit it; see Configuration
-npm run dev                            # backend on :7000, frontend on http://localhost:5173
+npm run dev          # frontend only, on http://localhost:5173: forms imported from backend/forms
+npm run dev:server   # backend on :7000 + frontend: forms loaded from the backend, as in production
 ```
 
-The Vite dev server proxies `/forms` and `/submit` to the backend on port 7000, so set `PORT=7000` in
-`backend/.env` for development.
+**`npm run dev`** is for working on forms and the UI. The browser imports `backend/forms/<id>.js` directly, so
+editing a form reloads the page at once, and no backend runs. Nothing is encrypted or sent: Submit shows the
+form's success message and logs the data to the browser console. Without `?form=`, it shows the backend's default
+form (`DEFAULT_FORM`, else the first of `FORMS`, read from `backend/.env`).
+
+**`npm run dev:server`** runs the real flow: encryption, captcha, `/submit`, and the server's checks. It needs
+`backend/.env` (`cp backend/.env.example backend/.env`, then see Configuration) with `PORT=7000`, since Vite proxies
+`/forms` and `/submit` there. Editing a form restarts the backend, and the page reloads once it's back up.
 
 Useful URL flags in the browser:
 
-| Flag                            | Effect                                                                           |
-| ------------------------------- | -------------------------------------------------------------------------------- |
-| `?form=<id>`                    | Show a specific form (default: `DEFAULT_FORM`).                                  |
-| `?debug=1`                      | Prefill the form's `debugValues` (served only when `ENABLE_DEBUG_VALUES` is on). |
-| `?nosubmit=1`                   | Go through submitting without sending anything.                                  |
-| `?showcase`, `?showcase=single` | A demo form using every formality feature, as a wizard or a single page.         |
+| Flag                            | Effect                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `?form=<id>`                    | Show a specific form (default: `DEFAULT_FORM`).                                                                    |
+| `?debug=1`                      | Prefill the form's `debugValues` (always in `npm run dev`; from the server only when `ENABLE_DEBUG_VALUES` is on). |
+| `?nosubmit=1`                   | Go through submitting without sending anything (`dev:server`).                                                     |
+| `?showcase`, `?showcase=single` | A demo form using every formality feature, as a wizard or a single page.                                           |
 
 Other commands, all from the root:
 

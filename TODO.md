@@ -5,6 +5,10 @@ When something is done, delete it (git history has it) or move a one-line note t
 
 ## Decided
 
+- **`npm run dev` loads forms locally** (`import.meta.glob` of `backend/forms/*.js` in `frontend/src/config.js`):
+  instant reload when a form changes, no backend. No encryption/captcha; Submit only logs. `npm run dev:server`
+  (`vite --mode server` + backend) keeps the production path, with a Vite plugin that reloads the page once nodemon
+  has restarted the backend after a form change. The default form id is read from `backend/.env` the same way.
 - **Markdown via markdown-to-jsx directly, not mui-markdown** (`formality/mui/markdown.jsx`): mui-markdown brings
   code highlighting, tables, Mermaid/KaTeX and an overrides-or-options API we'd fight; a dozen lines of overrides
   map to MUI. Raw HTML not parsed, links open in a new tab (following one mid-form would lose it). Block markdown:
@@ -61,8 +65,8 @@ When something is done, delete it (git history has it) or move a one-line note t
   and is blocked by our script-src; all current browsers have DecompressionStream.)
 - **No caching of the compiled form**: compiling takes ~5 ms (23 ms cold) in the browser and can't be stored (it
   has functions). The backend builds each `/forms` response once at startup instead of per request.
-- **Forms are registered by environment variable, not code**: `FORMS=forms/intake.js,...` (default
-  `forms/intake.js`, relative to `backend/`), `DEFAULT_FORM` (default: first). Each file default-exports its config
+- **Forms are registered by environment variable, not code**: `FORMS=forms/default.js,...` (default
+  `forms/default.js`, relative to `backend/`), `DEFAULT_FORM` (default: first). Each file default-exports its config
   and may export `debugValues`; the file name is the id. Explicit list rather than "everything in a folder", so a
   stray file can't go live. Request ids are only looked up in the registry built at startup, never used as paths.
 - **One endpoint**: `GET /forms/:id` (no id = default form) → `{ id, version, config, settings, debugValues? }`;

@@ -8,7 +8,8 @@
     "backend"
   ],
   "scripts": {
-    "dev": "concurrently -n backend,frontend -c blue,magenta \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "dev": "npm run dev -w frontend",
+    "dev:server": "concurrently -n backend,frontend -c blue,magenta \"npm run dev -w backend\" \"npm run dev:server -w frontend\"",
     "build": "npm run build -w frontend",
     "test": "vitest run",
     "test:watch": "vitest",
