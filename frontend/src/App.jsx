@@ -176,7 +176,7 @@ function ArresteeForm() {
 function FormHeader({ title }) {
   if (!title) return null;
   return (
-    <Box sx={{ bgcolor: "primary.main", color: "white", p: 2, mb: 4 }}>
+    <Box sx={{ bgcolor: "primary.main", color: "primary.contrastText", p: 2, mb: 4 }}>
       <Typography variant="h4" component="h1" align="center">
         {title}
       </Typography>

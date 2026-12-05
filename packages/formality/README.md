@@ -519,6 +519,13 @@ layout: {
 The rendered DOM carries `data-formality-page`, `data-formality-section`, `data-formality-column`,
 `data-formality-field` and `data-formality-element` attributes, for tests and styling.
 
+### Dark mode and theming
+
+The MUI components only use colours from the MUI theme (palette tokens such as `text.secondary` and `primary.main`), so
+a form follows whatever theme it's inside, including a dark one: create the theme with `palette: { mode: "dark" }` and
+`<CssBaseline enableColorScheme />`. Anything you put in `props` or `slotProps` should use theme tokens too (`color:
+"primary"`, `sx={{ bgcolor: "background.paper" }}`), not fixed colours like `"#fff"`, or it won't adapt.
+
 ## Using it on a server
 
 `core` has no React or DOM dependencies, so a server can apply the same rules to what it receives:

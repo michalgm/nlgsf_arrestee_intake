@@ -5,6 +5,11 @@ When something is done, delete it (git history has it) or move a one-line note t
 
 ## Decided
 
+- **Dark mode follows the system setting** (`prefers-color-scheme`, `?theme=dark|light` overrides): the app's theme
+  (`frontend/src/theme.js`) is built per mode; formality needs nothing (it only uses theme tokens). Read with
+  `useMediaQuery(..., { noSsr: true })` rather than MUI's CSS-variables colour schemes, which inject an inline script
+  that our CSP blocks. Dark mode has a lighter primary (`#4fc3f7`); the header uses `primary.contrastText`. No manual
+  toggle yet.
 - **`npm run dev` loads forms locally** (`import.meta.glob` of `backend/forms/*.js` in `frontend/src/config.js`):
   instant reload when a form changes, no backend. No encryption/captcha; Submit only logs. `npm run dev:server`
   (`vite --mode server` + backend) keeps the production path, with a Vite plugin that reloads the page once nodemon

@@ -69,6 +69,7 @@ Useful URL flags in the browser:
 | `?form=<id>`                    | Show a specific form (default: `DEFAULT_FORM`).                                                                    |
 | `?debug=1`                      | Prefill the form's `debugValues` (always in `npm run dev`; from the server only when `ENABLE_DEBUG_VALUES` is on). |
 | `?nosubmit=1`                   | Go through submitting without sending anything (`dev:server`).                                                     |
+| `?theme=dark`, `?theme=light`   | Override the light or dark theme (the default follows the browser or system setting).                              |
 | `?showcase`, `?showcase=single` | A demo form using every formality feature, as a wizard or a single page.                                           |
 
 Other commands, all from the root:
