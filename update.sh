@@ -1,9 +1,10 @@
 #!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
 git pull
-cd frontend
 npm install
 npm run build
 
-cd ../backend
-./node_modules/.bin/pm2 restart ecosystem.config.js
-./node_modules/.bin/pm2 status
+cd backend
+npx pm2 restart ecosystem.config.cjs
+npx pm2 status

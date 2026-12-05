@@ -1,0 +1,6 @@
+**/build/
+**/dist/
+backend/public/
+backend/data/
+data/
+package-lock.json

@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "target": "esnext",
+    "jsx": "react-jsx"
+  },
+  "exclude": ["**/node_modules", "**/dist", "**/build", "backend/data", "data"]
+}
