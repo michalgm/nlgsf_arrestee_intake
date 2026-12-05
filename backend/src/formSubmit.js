@@ -24,6 +24,10 @@ if (!ENABLE_EMAIL && !ENABLE_FILE) {
   throw new Error("At least one of ENABLE_EMAIL or ENABLE_FILE must be true");
 }
 
+if (ENABLE_ENCRYPTION && ENABLE_FORMAT_EMAIL_DATA) {
+  throw new Error("ENABLE_FORMAT_EMAIL_DATA cannot be true when ENABLE_ENCRYPTION is enabled");
+}
+
 const DATA_PATH = process.env.DATA_PATH || join(import.meta.dirname, "../data/");
 
 await fs.mkdir(DATA_PATH, { recursive: true, mode: 0o700 });
