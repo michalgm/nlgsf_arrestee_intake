@@ -630,3 +630,27 @@ describe("display elements", () => {
     ]);
   });
 });
+
+describe("multiple choice", () => {
+  const f = oneStep({ needs: { enum: ["a", "b", "c"], multiple: true, required: true }, note: {} });
+
+  it("defaults to an empty list, and an empty list counts as empty", () => {
+    expect(f.defaults.needs).toEqual([]);
+    expect(f.validate({ needs: [] })).toEqual({ needs: "This field is required" });
+    expect(f.visibleData({ needs: [], note: "x" })).toEqual({ note: "x" });
+  });
+
+  it("checks every item against the options, and that the value is a list", () => {
+    expect(f.validate({ needs: ["a", "c"] })).toEqual({});
+    expect(f.validate({ needs: ["a", "z"] })).toEqual({ needs: "Please choose one of the options" });
+    expect(f.validate({ needs: "a" })).toEqual({ needs: "Invalid value" });
+    expect(f.validate({ needs: [1] })).toEqual({ needs: "Invalid value" });
+  });
+
+  it("warns about multiple without an enum, and about props.multiple", () => {
+    expect(oneStep({ x: { multiple: true } }).warnings).toEqual(['x: "multiple" needs an "enum" to choose from']);
+    expect(oneStep({ x: { enum: ["a"], props: { multiple: true } } }).warnings).toEqual([
+      `x: props.multiple has no effect: use the field's own "multiple: true"`,
+    ]);
+  });
+});

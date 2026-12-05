@@ -59,6 +59,9 @@ const valueCheck = (f, warn, { dateSlackDays = 0 } = {}) => {
   const checks = [];
   const add = (fails, message) => checks.push({ fails, message });
 
+  if (f.multiple && !f.enum) warn(`"multiple" needs an "enum" to choose from`);
+  if (f.props?.multiple && !f.multiple) warn(`props.multiple has no effect: use the field's own "multiple: true"`);
+
   if (isNumber) add((v) => typeof v !== "number" || !Number.isFinite(v), "Invalid value");
   if (f.type === "integer") add((v) => !Number.isInteger(v), "Must be a whole number");
   if (f.type === "boolean") add((v) => typeof v !== "boolean", "Invalid value");
@@ -94,8 +97,14 @@ const valueCheck = (f, warn, { dateSlackDays = 0 } = {}) => {
   if (f.minLength != null) add((v) => v.length < f.minLength, `Must be at least ${f.minLength} characters`);
   if (f.maxLength != null) add((v) => v.length > f.maxLength, `Must be at most ${f.maxLength} characters`);
 
+  const firstFailure = (value) => checks.find((c) => c.fails(value));
   return (value) => {
-    const failed = checks.find((c) => c.fails(value));
+    // multiple: a list, each item checked like a single value
+    const failed = f.multiple
+      ? Array.isArray(value)
+        ? value.map(firstFailure).find(Boolean)
+        : { message: "Invalid value" }
+      : firstFailure(value);
     return failed ? (f.message ?? failed.message) : null;
   };
 };
@@ -188,7 +197,7 @@ export function compileForm(config, { strict = false, dateSlackDays = 0 } = {}) 
           return;
         }
 
-        const def = f.default ?? (f.type === "boolean" ? false : undefined);
+        const def = f.default ?? (f.type === "boolean" ? false : f.multiple ? [] : undefined);
         if (def !== undefined) defaults[name] = f.type === "date" ? resolveDate(def) : def;
 
         (f.checks ?? []).forEach((c) => cond(name, c.valid));
@@ -202,6 +211,7 @@ export function compileForm(config, { strict = false, dateSlackDays = 0 } = {}) 
           section: `${pageIdx}.${sectionIdx}`,
           type: f.type ?? "string",
           component: f.component ?? defaultComponent(f),
+          multiple: f.multiple === true,
           label: f.label ?? titleCase(name),
           description: f.description,
           options: f.enum?.map(toOption),

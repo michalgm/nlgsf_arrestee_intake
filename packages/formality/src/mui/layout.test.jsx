@@ -411,6 +411,30 @@ describe("row flow and spacing", () => {
   });
 });
 
+describe("multiple choice", () => {
+  it("selects several options, shows them as chips, and submits a list", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const compiled = compileForm({
+      layout: "single",
+      pages: [{ sections: [{ fields: { needs: { enum: ["Bail", "Lawyer", "Ride"], multiple: true } } }] }],
+    });
+    render(
+      <Formality form={compiled} components={components} onSubmit={onSubmit}>
+        <FormLayout />
+      </Formality>,
+    );
+    const input = screen.getByRole("combobox", { name: /^Needs/ }); // starts as [], not null
+    await user.click(input);
+    await user.click(screen.getByRole("option", { name: "Lawyer" }));
+    await user.click(screen.getByRole("option", { name: "Ride" }));
+    expect(screen.getByText("Lawyer")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toEqual({ needs: ["Lawyer", "Ride"] });
+  });
+});
+
 describe("display elements", () => {
   const compiled = compileForm({
     layout: "single",

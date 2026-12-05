@@ -43,6 +43,7 @@ export const showcaseConfig = {
               props: { placeholder: "Optional" }, // props passthrough to the MUI TextField
             },
             pronouns: { enum: ["she/her", "he/him", "they/them", "other"] }, // select
+            languages: { enum: ["English", "Spanish", "Chinese", "Other"], multiple: true }, // multiple choice: a list
             pronouns_other: {
               label: "Your pronouns",
               showIf: { "==": [{ var: "pronouns" }, "other"] }, // showIf with JSON Logic

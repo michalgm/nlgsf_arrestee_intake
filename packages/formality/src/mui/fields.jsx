@@ -58,14 +58,22 @@ const TextInput = ({ name, field, disabled, required, error }) => {
 const SelectInput = ({ name, field, disabled, required, error }) => {
   const { field: input } = useController({ name });
   const options = field.options ?? [];
-  const selected = options.find((o) => o.value === input.value) ?? null;
+  const { multiple } = field;
+  // multiple: the value is a list of option values; otherwise one value (or none)
+  const selected = multiple
+    ? options.filter((o) => Array.isArray(input.value) && input.value.includes(o.value))
+    : (options.find((o) => o.value === input.value) ?? null);
   // props go to the Autocomplete; props.slotProps.textField to the TextField inside it (same as the pickers).
   const { slotProps: { textField: textFieldProps, ...slotProps } = {}, ...props } = field.props;
   return (
     <Autocomplete
       options={options}
       value={selected}
-      onChange={(_e, option) => input.onChange(option ? option.value : undefined)}
+      multiple={multiple}
+      {...(multiple && { filterSelectedOptions: true, disableCloseOnSelect: true })}
+      onChange={(_e, chosen) =>
+        input.onChange(multiple ? chosen.map((o) => o.value) : chosen ? chosen.value : undefined)
+      }
       onBlur={input.onBlur}
       disabled={disabled}
       autoHighlight

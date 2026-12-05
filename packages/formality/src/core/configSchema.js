@@ -34,6 +34,7 @@ const field = {
     description: { type: "string" },
     default: {},
     enum: { type: "array", items: option, minItems: 1 },
+    multiple: { type: "boolean", description: "Choose any number of the enum options; the value is a list" },
     format: { enum: ["email", "date"] },
     pattern: { type: "string" },
     min: {

@@ -151,13 +151,14 @@ Every field key is optional; `{}` is a required-less text field labelled from it
 
 **What it is**
 
-| Key         | Meaning                                                                                                   |
-| ----------- | --------------------------------------------------------------------------------------------------------- |
-| `type`      | `"string"` (default), `"number"`, `"integer"`, `"boolean"`, `"date"`, `"time"`. Decides the stored value. |
-| `enum`      | Options: a list of values (`["a", "b"]`) or of `{ value, label }`. Renders a select.                      |
-| `multiline` | Render a string as a textarea.                                                                            |
-| `component` | Render with this component instead (a key in the `components` map, e.g. `"textarea"` or your own).        |
-| `default`   | Initial value. Dates accept `"now"` (today, local time). Booleans default to `false`.                     |
+| Key         | Meaning                                                                                                                                             |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`      | `"string"` (default), `"number"`, `"integer"`, `"boolean"`, `"date"`, `"time"`. Decides the stored value.                                           |
+| `enum`      | Options: a list of values (`["a", "b"]`) or of `{ value, label }`. Renders a select.                                                                |
+| `multiple`  | With `enum`: choose any number of the options. The value is a list (default `[]`); empty counts as empty, and each item must be one of the options. |
+| `multiline` | Render a string as a textarea.                                                                                                                      |
+| `component` | Render with this component instead (a key in the `components` map, e.g. `"textarea"` or your own).                                                  |
+| `default`   | Initial value. Dates accept `"now"` (today, local time). Booleans default to `false`.                                                               |
 
 The component is picked from these, first match: `boolean` → `checkbox`, `date` → `date`, `time` → `time`, `enum` →
 `select`, `multiline` → `textarea`, `number`/`integer` → `number`, else `text`.
