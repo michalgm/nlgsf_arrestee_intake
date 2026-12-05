@@ -1,15 +1,13 @@
 # Arrestee Intake
 
 A small, self-hosted web form for collecting sensitive information, built for jail support and legal
-support intake after arrests. It's built for one situation: **the server should never be able to read what people
-submit.**
+support intake after arrests.
 
-- **Encrypted in the browser.** Submissions are sealed with a public key before they leave the person's device. The
+- **Optional browser encryption.** Submissions are sealed with a public key before they leave the person's device. The
   server stores and forwards ciphertext only; decrypting needs the private key, which never goes on the server.
-- **Forms are data, not code.** Each form is a plain config file: its pages, fields, conditions ("show this only if
+- **Data-driven forms.** Each form is a plain config file: its pages, fields, conditions ("show this only if
   that is checked") and validation rules. Adding or changing a form needs no frontend rebuild.
-- **Bot protection without tracking.** An optional, invisible proof-of-work captcha ([Cap](https://trycap.dev)) that
-  you host yourself. No third-party scripts, cookies or analytics.
+- **Bot protection without tracking.** Optional self-hosted invisible proof-of-work captcha ([Cap](https://trycap.dev)).
 - **Simple storage.** Each submission is saved as a JSON file, and/or a notification email is sent.
 
 ## How it works
