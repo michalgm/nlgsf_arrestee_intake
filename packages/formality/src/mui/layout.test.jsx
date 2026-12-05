@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { compileForm } from "../core/index.js";
 import { Formality } from "../react";
 import { FormLayout, Wizard, createMuiFields } from ".";
@@ -408,6 +408,70 @@ describe("row flow and spacing", () => {
   it("leaves spacing to the layout: fields have no margin of their own", () => {
     setup({}, { compiled, layout: <FormLayout /> });
     expect(document.querySelector(".MuiFormControl-marginDense, .MuiFormControl-marginNormal")).toBeNull();
+  });
+});
+
+describe("wizard browser history", () => {
+  const step = () => window.history.state?.formalityStep;
+  const onStep2 = () => expect(screen.getByLabelText(/^I have a lawyer/)).toBeInTheDocument();
+  const onStep1 = () => expect(field("Name")).toBeInTheDocument();
+
+  // jsdom keeps history across tests in a file: start each from a known entry.
+  beforeEach(() => window.history.replaceState(null, ""));
+
+  it("adds an entry per step, and the browser's Back and Forward move between steps", async () => {
+    const { user } = setup();
+    const before = window.history.length;
+    await fillContactStep(user);
+    await user.click(button("Next"));
+    await screen.findByLabelText(/^I have a lawyer/);
+    expect(step()).toBe(1);
+    expect(window.history.length).toBe(before + 1);
+
+    window.history.back();
+    await waitFor(onStep1);
+    expect(field("Name")).toHaveValue("Ann"); // answers are kept
+
+    window.history.forward();
+    await waitFor(onStep2);
+  });
+
+  it("the Back button and the stepper add entries too, so the browser's Back retraces the steps taken", async () => {
+    const { user } = setup();
+    await fillContactStep(user);
+    await user.click(button("Next"));
+    await screen.findByLabelText(/^I have a lawyer/);
+    await user.click(button("Back"));
+    await waitFor(onStep1);
+    expect(step()).toBe(0);
+    window.history.back(); // the entry before is step 2 (the one before Back was clicked)
+    await waitFor(onStep2);
+  });
+
+  it("won't go forward to a step that hasn't been reached", async () => {
+    setup();
+    window.history.pushState({ formalityStep: 1 }, ""); // e.g. a stale entry from before a reload
+    window.history.back();
+    window.history.forward();
+    await waitFor(() => expect(window.history.state.formalityStep).toBe(1));
+    onStep1(); // still on step 1: it was never visited
+  });
+
+  it("starts at step 1 after a reload, which keeps the old history state", () => {
+    window.history.replaceState({ formalityStep: 1, other: "kept" }, "");
+    setup();
+    onStep1();
+    expect(window.history.state).toEqual({ formalityStep: 0, other: "kept" });
+  });
+
+  it("leaves the browser history alone with history: false", async () => {
+    const { user } = setup({}, { layout: <Wizard history={false} /> });
+    const before = window.history.length;
+    await fillContactStep(user);
+    await user.click(button("Next"));
+    await screen.findByLabelText(/^I have a lawyer/);
+    expect(window.history.length).toBe(before);
+    expect(step()).toBeUndefined();
   });
 });
 

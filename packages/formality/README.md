@@ -442,7 +442,11 @@ From `@memoryhole/formality/react`. No UI library: field components come from th
 
 **`useWizard()`**: headless wizard state: `pages` (visible ones), `active`, `isFirst`, `isLast`, `maxVisited`,
 `submitting`, `goTo(position)`, `back()`, `next()` (validates the current page first), `submit()`,
-`pageHasErrors(position)`.
+`pageHasErrors(position)`. Each step change adds a browser history entry (the URL doesn't change), so the browser's Back
+and Forward buttons move between steps instead of leaving the form. Forward only reaches steps already visited, and a
+reload starts again at step 1 (the answers are gone). `useWizard({ history: false })` leaves the history alone, e.g.
+inside an app with its own router. After the form is submitted, the entries stay in the history: if your app shows a
+thank-you screen, the browser's Back button still steps through the old entries.
 
 **`useSubmit()`**: `{ submit, submitting, pageHasErrors }` for a single-page layout.
 `submit({ onInvalid, revealAll })` validates everything; `onInvalid(badPages)` runs before focusing the first bad field.
@@ -520,7 +524,8 @@ A field's `props` go onto the main MUI component: the TextField, Checkbox, Autoc
 pickers, `props.slotProps.textField` reaches the TextField inside.
 
 **`<FormLayout>`** renders `<Wizard>` or `<SinglePage>` according to `layout.type`, passing its props through. Both
-take `labels`, `slots` and `slotProps`. `<Section section>` renders one section, for building your own layout.
+take `labels`, `slots` and `slotProps`; `<Wizard history={false}>` turns off [browser history](#react-api) for the
+steps. `<Section section>` renders one section, for building your own layout.
 
 **Customizing parts.** `slots` replaces a part's component; `slotProps` adds props to it. `slotProps` can come from
 the config's `layout.slotProps` and from JSX (JSX wins; `sx` values are combined, not replaced). In JSX, a slotProps

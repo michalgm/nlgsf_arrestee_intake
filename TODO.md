@@ -13,6 +13,9 @@ When something is done, delete it (git history has it) or move a one-line note t
 - **Simple forms need no pages or sections**: `fields` for `sections`, `sections` for `pages`, at the form level or on
   a page (`normalizePages` in `core/compile.js`). The compiled form always has pages and sections; the server's startup
   check compiles and requires at least one page instead of insisting on a `pages` array.
+- **Wizard steps are browser history entries** (`useWizard`, `history: false` to opt out): push on each step change,
+  restore on `popstate` (never past the furthest step reached), no URL change. History state survives a reload but the
+  answers don't, so a reload resets to step 1. The success screen, an app-level swap, doesn't hide the old entries.
 - **`npm run dev` loads forms locally** (`import.meta.glob` of `backend/forms/*.js` in `frontend/src/config.js`):
   instant reload when a form changes, no backend. No encryption/captcha; Submit only logs. `npm run dev:server`
   (`vite --mode server` + backend) keeps the production path, with a Vite plugin that reloads the page once nodemon

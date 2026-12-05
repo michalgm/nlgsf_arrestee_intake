@@ -216,20 +216,41 @@ export function useSubmit() {
  *   pages (visible ones), active (position in `pages`), isFirst, isLast, maxVisited, submitting,
  *   goTo(pos), back(), next(), submit(), pageHasErrors(pos)
  * Submit shows errors only for the first page that has them, and switches to it.
+ *
+ * Browser history: each step change adds a history entry (state only, the URL doesn't change), so the browser's
+ * Back and Forward buttons move between steps instead of leaving the form. Forward only reaches steps already
+ * visited. A reload keeps the history entry but loses the answers, so it starts again at step 1. Pass
+ * `{ history: false }` to leave the browser history alone (e.g. a wizard inside an app with its own router).
  */
-export function useWizard() {
+export function useWizard({ history = true } = {}) {
   const { reveal, methods } = useFormality();
   const pages = useVisiblePages();
   const { submit: submitAll, submitting, pageHasErrors, fieldError } = useSubmit();
   const [active, setActive] = React.useState(0);
   const [maxVisited, setMaxVisited] = React.useState(0);
+  const maxVisitedRef = React.useRef(0);
   const pos = Math.min(active, pages.length - 1);
 
-  const goTo = (p) => {
+  const show = (p) => {
+    maxVisitedRef.current = Math.max(maxVisitedRef.current, p);
     setActive(p);
-    setMaxVisited((m) => Math.max(m, p));
+    setMaxVisited(maxVisitedRef.current);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  const goTo = (p) => {
+    if (history && p !== pos) window.history.pushState({ ...window.history.state, formalityStep: p }, "");
+    show(p);
+  };
+
+  React.useEffect(() => {
+    if (!history) return undefined;
+    // The browser keeps a reloaded page's history state, but the answers are gone: don't claim a later step.
+    if (window.history.state?.formalityStep)
+      window.history.replaceState({ ...window.history.state, formalityStep: 0 }, "");
+    const onPopState = (e) => show(Math.min(e.state?.formalityStep ?? 0, maxVisitedRef.current));
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [history]);
 
   const next = async () => {
     const names = pages[pos].visibleFields;

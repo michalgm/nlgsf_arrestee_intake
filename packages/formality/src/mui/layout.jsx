@@ -114,9 +114,10 @@ export function Section({ section, slots = {}, slotProps = {} }) {
 const PageBody = ({ page, slots, slotProps }) =>
   page.sections.map((section) => <Section key={section.id} section={section} slots={slots} slotProps={slotProps} />);
 
-export function Wizard({ slots = {}, slotProps = {}, labels }) {
-  const { pages, active, isFirst, isLast, maxVisited, submitting, goTo, back, next, submit, pageHasErrors } =
-    useWizard();
+export function Wizard({ slots = {}, slotProps = {}, labels, history }) {
+  const { pages, active, isFirst, isLast, maxVisited, submitting, goTo, back, next, submit, pageHasErrors } = useWizard(
+    { history },
+  );
   const get = useSlotProps(slotProps);
   const text = useLabels(labels);
   if (!pages.length) return null;
