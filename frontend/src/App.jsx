@@ -8,7 +8,7 @@ import { loadForm } from "./config";
 import { createSealer } from "./encryption";
 import { compileForm } from "@memoryhole/formality/core";
 import { Showcase } from "@memoryhole/formality/demo";
-import { FormLayout, createMuiFields } from "@memoryhole/formality/mui";
+import { FormLayout, Markdown, createMuiFields } from "@memoryhole/formality/mui";
 import { Formality } from "@memoryhole/formality/react";
 
 // URL flags: ?form=<id> picks a form (default: the server's), ?debug=1 prefills test data, ?nosubmit=1 skips the
@@ -108,7 +108,7 @@ function ArresteeForm() {
         <FormHeader title={title} />
         <Alert severity="success">
           <AlertTitle>{success.title}</AlertTitle>
-          {success.message}
+          <Markdown>{success.message}</Markdown>
         </Alert>
       </>
     );
@@ -146,11 +146,9 @@ function ArresteeForm() {
       </Snackbar>
       {loaded.form.intro.length > 0 && (
         <Alert severity="info" icon={false} sx={{ mb: 2 }}>
-          {loaded.form.intro.map((paragraph) => (
-            <Typography key={paragraph} variant="subtitle1">
-              {paragraph}
-            </Typography>
-          ))}
+          <Typography variant="subtitle1" component="div">
+            <Markdown>{loaded.form.intro}</Markdown>
+          </Typography>
         </Alert>
       )}
       <Formality

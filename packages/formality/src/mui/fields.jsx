@@ -21,10 +21,12 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import * as React from "react";
 import { useController } from "react-hook-form";
 import { INVALID } from "../core/index.js";
+import { Markdown } from "./markdown.jsx";
 
 dayjs.extend(customParseFormat);
 
-const helper = (error, field) => error || field.description || null;
+// Descriptions are inline markdown (helper text is a <p>, so no paragraphs or lists).
+const helper = (error, field) => error || (field.description ? <Markdown inline>{field.description}</Markdown> : null);
 
 const TextInput = ({ name, field, disabled, required, error }) => {
   const { field: input } = useController({ name });
@@ -91,7 +93,7 @@ const CheckboxInput = ({ name, field, disabled, required, error }) => {
   return (
     <FormControl error={!!error} disabled={disabled} required={required}>
       <FormControlLabel
-        label={field.label}
+        label={<Markdown inline>{field.label}</Markdown>} // e.g. "I agree to the [privacy policy](…)"
         control={
           <Checkbox
             name={input.name}
@@ -103,7 +105,7 @@ const CheckboxInput = ({ name, field, disabled, required, error }) => {
           />
         }
       />
-      {(error || field.description) && <FormHelperText>{error || field.description}</FormHelperText>}
+      {(error || field.description) && <FormHelperText>{helper(error, field)}</FormHelperText>}
     </FormControl>
   );
 };
@@ -149,23 +151,23 @@ const makePicker = (Picker, { format, saveFormat, dateBounds = false }) =>
   };
 
 // Display elements (entries with `display`). Each gets { name, element }; `element.props` goes on the MUI component.
-// Paragraphs are plain text, rendered as text (never as HTML).
-const paragraphs = (text, props) =>
-  text.map((p, i) => (
-    // eslint-disable-next-line @eslint-react/no-array-index-key
-    <Typography key={i} variant="body2" sx={{ "&:not(:last-child)": { mb: 1 } }} {...props}>
-      {p}
-    </Typography>
-  ));
-
+// Text is markdown (see markdown.jsx); alert titles are inline markdown.
 const AlertElement = ({ element }) => (
   <Alert severity={element.severity} {...element.props}>
-    {element.title && <AlertTitle>{element.title}</AlertTitle>}
-    {paragraphs(element.text)}
+    {element.title && (
+      <AlertTitle>
+        <Markdown inline>{element.title}</Markdown>
+      </AlertTitle>
+    )}
+    <Markdown>{element.text}</Markdown>
   </Alert>
 );
 
-const ParagraphElement = ({ element }) => paragraphs(element.text, { variant: "body1", ...element.props });
+const ParagraphElement = ({ element }) => (
+  <Typography variant="body1" component="div" {...element.props}>
+    <Markdown>{element.text}</Markdown>
+  </Typography>
+);
 
 const DividerElement = ({ element }) => <Divider {...element.props} />;
 

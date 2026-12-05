@@ -32,7 +32,7 @@ form.visibleData({ name: "Ana", has_lawyer: false, lawyer_name: "Bo" }); // { na
 - [Packages](#packages)
 - [Rendering a form](#rendering-a-form)
 - [Config reference](#config-reference): [form](#form), [layout](#layout), [pages](#pages), [sections](#sections),
-  [fields](#fields), [display elements](#display-elements), [rules](#form-level-rules)
+  [fields](#fields), [display elements](#display-elements), [rules](#form-level-rules), [markdown](#markdown)
 - [Conditions](#conditions)
 - [Validation](#validation)
 - [Layout: columns and spacing](#columns-and-spacing)
@@ -47,13 +47,13 @@ form.visibleData({ name: "Ana", has_lawyer: false, lawyer_name: "Bo" }); // { na
 
 Plain source, no build step. Each entry point only needs the dependencies its layer uses:
 
-| Import                                   | What                                                               | Needs                                           |
-| ---------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------- |
-| `@memoryhole/formality/core`             | `compileForm`, validation, conditions. No React; runs in Node.     | `json-logic-js`                                 |
-| `@memoryhole/formality/core/checkConfig` | Checks a config's shape against the JSON Schema. Not for browsers. | `ajv`                                           |
-| `@memoryhole/formality/react`            | `<Formality>`, `<Field>`, `useSubmit`, `useWizard`: headless.      | `react` 19, `react-hook-form`                   |
-| `@memoryhole/formality/mui`              | Field components and layouts (`<FormLayout>`, `<Wizard>`, ...).    | `@mui/material`, `@mui/x-date-pickers`, `dayjs` |
-| `@memoryhole/formality/demo`             | `showcaseConfig` (uses every feature) and `<Showcase>`.            | all of the above                                |
+| Import                                   | What                                                               | Needs                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `@memoryhole/formality/core`             | `compileForm`, validation, conditions. No React; runs in Node.     | `json-logic-js`                                                    |
+| `@memoryhole/formality/core/checkConfig` | Checks a config's shape against the JSON Schema. Not for browsers. | `ajv`                                                              |
+| `@memoryhole/formality/react`            | `<Formality>`, `<Field>`, `useSubmit`, `useWizard`: headless.      | `react` 19, `react-hook-form`                                      |
+| `@memoryhole/formality/mui`              | Field components, layouts (`<FormLayout>`, ...), `<Markdown>`.     | `@mui/material`, `@mui/x-date-pickers`, `dayjs`, `markdown-to-jsx` |
+| `@memoryhole/formality/demo`             | `showcaseConfig` (uses every feature) and `<Showcase>`.            | all of the above                                                   |
 
 The UI packages are optional peer dependencies: a server that only validates needs none of them.
 
@@ -164,13 +164,13 @@ The component is picked from these, first match: `boolean` → `checkbox`, `date
 
 **How it looks**
 
-| Key           | Meaning                                                                                |
-| ------------- | -------------------------------------------------------------------------------------- |
-| `label`       | Default: the name in Title Case (`phone_number` → "Phone Number").                     |
-| `description` | Helper text under the field (replaced by the error message while there is one).        |
-| `props`       | Passed straight to the rendered component, so any MUI prop can be set from the config. |
-| `span`        | `"full"`: full width. See [Columns and spacing](#columns-and-spacing).                 |
-| `column`      | Pin to this column (1-based; column flow only).                                        |
+| Key           | Meaning                                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`       | Default: the name in Title Case (`phone_number` → "Phone Number"). Inline [markdown](#markdown) for checkboxes; plain text otherwise. |
+| `description` | Helper text under the field (replaced by the error message while there is one). Inline [markdown](#markdown).                         |
+| `props`       | Passed straight to the rendered component, so any MUI prop can be set from the config.                                                |
+| `span`        | `"full"`: full width. See [Columns and spacing](#columns-and-spacing).                                                                |
+| `column`      | Pin to this column (1-based; column flow only).                                                                                       |
 
 **When it applies**
 
@@ -208,7 +208,7 @@ fields: {
   },
   name: { required: true },
   section_break: { display: "divider" },
-  lawyer_tip: { display: "paragraph", text: "Include their phone number if you know it.", showIf: "has_lawyer" },
+  lawyer_tip: { display: "paragraph", text: "Include their **phone number** if you know it.", showIf: "has_lawyer" },
   map: { display: "image", src: "/images/court-map.png", alt: "Map of the courthouse entrances", span: "full" },
 }
 ```
@@ -216,7 +216,7 @@ fields: {
 | `display`   | Renders                                                                                             | Keys                        |
 | ----------- | --------------------------------------------------------------------------------------------------- | --------------------------- |
 | `alert`     | An info panel (MUI Alert).                                                                          | `title`, `text`, `severity` |
-| `paragraph` | Plain text (MUI Typography, `body1`).                                                               | `text`                      |
+| `paragraph` | Text (MUI Typography, `body1`).                                                                     | `text`                      |
 | `divider`   | A horizontal rule (MUI Divider).                                                                    |                             |
 | `image`     | An image, scaled down to fit its column.                                                            | `src`, `alt`                |
 | your own    | The component registered under that name (see [Custom display elements](#custom-display-elements)). | anything, via `props`       |
@@ -225,7 +225,7 @@ Common keys:
 
 | Key                | Meaning                                                                                                               |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `text`             | A string or a list of paragraphs. Always plain text: never interpreted as HTML or Markdown.                           |
+| `text`             | [Markdown](#markdown): a string, or a list of strings (joined as separate paragraphs). `title` is inline markdown.    |
 | `severity`         | Alert colour: `"info"` (default), `"success"`, `"warning"`, `"error"`.                                                |
 | `src`, `alt`       | Image URL and its text alternative. Compiling warns if `alt` is missing; use `alt: ""` for decoration.                |
 | `props`            | Passed straight to the MUI component, e.g. `{ variant: "h6" }` on a paragraph, `{ variant: "outlined" }` on an alert. |
@@ -238,6 +238,35 @@ unknown key, since elements aren't in `form.fields`.
 
 Images are loaded by the browser from `src`, so a Content Security Policy must allow that origin in `img-src` (the
 default `'self'` covers images served by your own app).
+
+### Markdown
+
+These are rendered as markdown by the MUI adapter:
+
+| Where                                                | Markdown                                                              |
+| ---------------------------------------------------- | --------------------------------------------------------------------- |
+| Display element `text`, section `description`        | Block: paragraphs, lists, headings, **bold**, _italic_, links, `code` |
+| Field `description`, checkbox `label`, alert `title` | Inline only: bold, italic, links, code (no paragraphs or lists)       |
+
+Other labels (text inputs, selects, date pickers), page and section titles and option labels are plain text. A label
+like "Name" floats inside the input and is the input's accessible name, so links or formatting there would be
+unusable or confusing. Checkbox labels are the exception, since "I agree to the [privacy policy](…)" is common.
+
+```js
+consent: {
+  type: "boolean",
+  required: true,
+  label: "I agree to the [privacy policy](https://example.org/privacy)",
+  description: "We **never** share your answers.",
+},
+```
+
+- **Links open in a new tab**, so following one doesn't throw away a half-filled form.
+- **Raw HTML isn't parsed**: `<b>` shows as text. `javascript:` and similar URLs are dropped. Config text can't
+  inject markup or script.
+- Headings are scaled down to sizes that fit a form (`#` and `##` render as `h6`).
+- `<Markdown>` (and `<Markdown inline>`) is exported from `@memoryhole/formality/mui` for your own text, such as the
+  form's `intro` or `success` message.
 
 ### Form-level rules
 

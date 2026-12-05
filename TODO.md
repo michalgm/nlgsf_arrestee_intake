@@ -5,6 +5,11 @@ When something is done, delete it (git history has it) or move a one-line note t
 
 ## Decided
 
+- **Markdown via markdown-to-jsx directly, not mui-markdown** (`formality/mui/markdown.jsx`): mui-markdown brings
+  code highlighting, tables, Mermaid/KaTeX and an overrides-or-options API we'd fight; a dozen lines of overrides
+  map to MUI. Raw HTML not parsed, links open in a new tab (following one mid-form would lose it). Block markdown:
+  element text, section descriptions, form intro/success; inline: field descriptions, checkbox labels, alert titles.
+  Other labels stay plain (they float inside the input and are its accessible name).
 - **Display elements live in `fields`, marked by `display`** (`alert`, `divider`, `paragraph`, `image`, or a custom
   component from the `components` map). Same map as fields so they share ordering, columns, `span` and `showIf`; kept
   in `form.elements`, out of `form.fields`/`order`/validation, so the server rejects their names like any unknown key.

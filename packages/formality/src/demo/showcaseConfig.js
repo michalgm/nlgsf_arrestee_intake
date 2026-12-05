@@ -22,7 +22,11 @@ export const showcaseConfig = {
             welcome: {
               display: "alert", // info panel (severity: info | success | warning | error)
               title: "About this demo",
-              text: ["Every formality feature appears somewhere in this form.", "Nothing is sent anywhere."],
+              // text, descriptions and checkbox labels are markdown; links open in a new tab
+              text: [
+                "Every formality feature appears somewhere in this form. **Nothing is sent anywhere.**",
+                "Conditions are written in [JSON Logic](https://jsonlogic.com).",
+              ],
             },
           },
         },
@@ -57,7 +61,7 @@ export const showcaseConfig = {
           description: "At least one of email or phone (form-level requireOneOf rule).",
           columns: 2,
           fields: {
-            email: { format: "email" }, // JSON Schema format with a friendly message
+            email: { format: "email", description: "We'll _never_ share it" }, // description: inline markdown
             phone: {
               pattern: "^[0-9 ()+-]{7,}$", // pattern
               message: "Digits, spaces and ()+- only", // custom message for format/pattern failures
@@ -136,7 +140,7 @@ export const showcaseConfig = {
             has_lawyer: { type: "boolean", label: "I have a lawyer" },
             lawyer_tip: {
               display: "paragraph", // plain text, with showIf like any field
-              text: "If you know it, include their phone number.",
+              text: "If you know it, include their **phone number**.",
               showIf: "has_lawyer",
               props: { color: "text.secondary" }, // props go to the MUI Typography
             },

@@ -12,6 +12,7 @@
 //
 // Spacing between fields comes from section.spacing / layout.spacing (fields themselves have no margin).
 import { Box, Button, Stack, Step, StepButton, Stepper, Typography } from "@mui/material";
+import { Markdown } from "./markdown.jsx";
 import { Item, useFormality, useSubmit, useVisiblePages, useWizard } from "../react/index.js";
 
 const resolve = (value, state) => (typeof value === "function" ? value(state) : value) ?? {};
@@ -100,8 +101,8 @@ export function Section({ section, slots = {}, slotProps = {} }) {
         </Typography>
       )}
       {section.description && (
-        <Typography variant="body2" color="text.secondary" {...get("sectionDescription", {}, s)}>
-          {section.description}
+        <Typography variant="body2" color="text.secondary" component="div" {...get("sectionDescription", {}, s)}>
+          <Markdown>{section.description}</Markdown>
         </Typography>
       )}
       {/* outlined labels sit above their box, so leave room under a title */}
