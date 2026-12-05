@@ -39,7 +39,7 @@ describe("form ids", () => {
   it("parses the FORMS list", async () => {
     const { parseFormList } = await importForms();
     expect(parseFormList(" forms/a.js, forms/b.js ,,")).toEqual(["forms/a.js", "forms/b.js"]);
-    expect(parseFormList(undefined)).toEqual(["forms/intake.js"]);
+    expect(parseFormList(undefined)).toEqual(["forms/default.js"]);
   });
 
   it("derives the id from the file name and rejects unsafe names", async () => {

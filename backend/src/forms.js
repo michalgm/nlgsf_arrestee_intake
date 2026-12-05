@@ -1,7 +1,7 @@
 // Form registry: which form configs this server serves, chosen by environment variables so running a
 // different form needs no code changes.
 //
-//   FORMS=forms/intake.js,forms/outtake.js   form modules to load (default: forms/intake.js). Paths are relative
+//   FORMS=forms/intake.js,forms/outtake.js   form modules to load (default: forms/default.js). Paths are relative
 //                                            to the backend directory; each file's name is the form's id.
 //   DEFAULT_FORM=intake                      served for /forms with no id (default: the first in FORMS)
 //
@@ -18,7 +18,7 @@ import { CAPTCHA_ASSETS, CAPTCHA_ENDPOINT, ENABLE_CAPTCHA, ENABLE_ENCRYPTION } f
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
 
-export const parseFormList = (value = "forms/intake.js") =>
+export const parseFormList = (value = "forms/default.js") =>
   value
     .split(",")
     .map((p) => p.trim())

@@ -37,7 +37,7 @@ against the form's rules, so a hand-made request can't store arbitrary data.
 | -------------------- | --------------------------------------------------------------------------------------- |
 | `frontend/`          | The web app (React, MUI, Vite). Loads a form from the server and renders it.            |
 | `backend/`           | Express server: serves forms and the built frontend, receives submissions.              |
-| `backend/forms/`     | Form configs, one module per form (`intake.js` is the arrestee form).                   |
+| `backend/forms/`     | Form configs, one module per form.                                                      |
 | `backend/scripts/`   | Key generation and decryption.                                                          |
 | `packages/formality` | `@memoryhole/formality`, the form library: configs → validation, conditions and MUI UI. |
 
@@ -86,7 +86,7 @@ The backend reads `backend/.env`. (See `backend/.env.example` for example values
 | `PORT`                | `3000`             | Port to listen on.                                                                               |
 | `NODE_ENV`            |                    | `development` shows full error messages and turns on `ENABLE_DEBUG_VALUES` by default.           |
 | `ENABLE_DEBUG_VALUES` | on in development  | Serve forms' `debugValues` for `?debug=1`. Safe in production only if they're made-up test data. |
-| `FORMS`               | `forms/intake.js`  | Comma-separated form modules, relative to `backend/`. The file name is the form id.              |
+| `FORMS`               | `forms/default.js` | Comma-separated form modules, relative to `backend/`. The file name is the form id.              |
 | `DEFAULT_FORM`        | first in `FORMS`   | Form shown when the URL doesn't pick one.                                                        |
 | `PUBLIC_DIR`          | `../frontend/dist` | Built frontend to serve, relative to `backend/`.                                                 |
 
